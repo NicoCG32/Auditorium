@@ -233,6 +233,9 @@ export async function playPersonalAudio(page: Page, unsupported = false) {
     .poll(() => player.evaluate((audio: HTMLAudioElement) => audio.paused))
     .toBe(true)
   const position = page.getByRole('slider', { name: /^Posición del audio:/ })
+  await expect
+    .poll(async () => Number(await position.inputValue()))
+    .toBeGreaterThan(0)
   await position.focus()
   await position.press('Home')
   await expect
