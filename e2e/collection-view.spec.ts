@@ -117,9 +117,7 @@ test('nombre, portadas, vista y orden persisten sin cambiar la biblioteca', asyn
   await page
     .getByRole('checkbox', { name: 'Mostrar géneros, país y valoraciones' })
     .check()
-  await page
-    .getByRole('textbox', { name: 'Nombre de tu colección' })
-    .press('Escape')
+  await page.goBack()
   await expect(
     page.getByRole('button', { name: 'Ajustes', exact: true }),
   ).toBeFocused()
@@ -171,9 +169,7 @@ for (const theme of ['dark', 'light'] as const) {
         exact: true,
       })
       .check()
-    await page
-      .getByRole('textbox', { name: 'Nombre de tu colección' })
-      .press('Escape')
+    await page.goBack()
     if (test.info().project.name === 'chromium' && theme === 'dark')
       await page.screenshot({
         path: '.vitest/navigation-escritorio.png',

@@ -112,6 +112,19 @@ test('Biblioteca vacía y poblada conserva jerarquía y legibilidad en ambos tem
           .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
           .analyze()
         expect(violations.violations).toEqual([])
+        const covers = page.locator('.album-cover-image')
+        await expect(covers).toHaveCount(state === 'populated' ? 5 : 0)
+        for (const cover of await covers.all()) {
+          await cover.scrollIntoViewIfNeeded()
+          await expect
+            .poll(() =>
+              cover.evaluate(
+                (image) => (image as HTMLImageElement).naturalWidth,
+              ),
+            )
+            .toBeGreaterThan(0)
+        }
+        await page.evaluate(() => window.scrollTo(0, 0))
         await page.locator('img').evaluateAll(async (images) => {
           await Promise.all(
             images.map((image) =>
