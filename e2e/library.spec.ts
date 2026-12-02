@@ -214,11 +214,17 @@ test('filtros combinados, portada, regreso, teclado y texto ampliado conservan e
     page.getByRole('combobox', { name: 'Género', exact: true }),
   ).toBeVisible()
   await noOverflow(page)
+  const previousPage = page.url()
   await openSettings(page)
   await page.keyboard.press('Escape')
   await expect(
+    page.getByRole('region', { name: 'Ajustes', exact: true }),
+  ).toBeVisible()
+  await expect(
     page.getByRole('dialog', { name: 'Ajustes', exact: true }),
   ).toHaveCount(0)
+  await page.goBack()
+  await expect(page).toHaveURL(previousPage)
   await expect(
     page.getByRole('button', { name: 'Ajustes', exact: true }),
   ).toBeFocused()

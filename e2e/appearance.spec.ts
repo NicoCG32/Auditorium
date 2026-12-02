@@ -22,7 +22,7 @@ async function accessible(page: Page) {
 
 async function appearance(page: Page) {
   await openSettings(page)
-  return page.getByRole('dialog', { name: 'Ajustes', exact: true })
+  return page.getByRole('region', { name: 'Ajustes', exact: true })
 }
 
 async function rawDatabase(page: Page) {
@@ -73,8 +73,8 @@ for (const theme of ['dark', 'light'] as const) {
         theme,
       )
       await accessible(page)
-      await panel
-        .getByRole('button', { name: 'Cerrar ajustes', exact: true })
+      await page
+        .getByRole('button', { name: 'Mi colección', exact: true })
         .click()
       await page.getByRole('button', { name: 'Añadir tu primer álbum' }).click()
       await accessible(page)
@@ -100,10 +100,32 @@ for (const theme of ['dark', 'light'] as const) {
       await page.getByRole('button', { name: 'Eclipse', exact: true }).click()
       await accessible(page)
       await openExperience(page)
+      const originalNotes = await page
+        .getByRole('textbox', { name: 'Notas personales', exact: true })
+        .inputValue()
       await page
         .getByRole('textbox', { name: 'Notas personales', exact: true })
         .fill('Borrador ficticio conservado')
-      const settings = await appearance(page)
+      await openSettings(page)
+      const draft = page.getByRole('dialog', {
+        name: 'Cambios sin guardar',
+        exact: true,
+      })
+      await expect(draft).toBeVisible()
+      await draft
+        .getByRole('button', { name: 'Seguir editando', exact: true })
+        .click()
+      await expect(
+        page.getByRole('textbox', { name: 'Notas personales', exact: true }),
+      ).toHaveValue('Borrador ficticio conservado')
+      await openSettings(page)
+      await draft
+        .getByRole('button', { name: 'Descartar cambios', exact: true })
+        .click()
+      const settings = page.getByRole('region', {
+        name: 'Ajustes',
+        exact: true,
+      })
       await settings
         .getByRole('checkbox', { name: 'Fondo decorativo' })
         .uncheck()
@@ -113,13 +135,11 @@ for (const theme of ['dark', 'light'] as const) {
           exact: true,
         })
         .check()
-      await settings
-        .getByRole('button', { name: 'Cerrar ajustes', exact: true })
-        .click()
+      await page.goBack()
       await openExperience(page)
       await expect(
         page.getByRole('textbox', { name: 'Notas personales', exact: true }),
-      ).toHaveValue('Borrador ficticio conservado')
+      ).toHaveValue(originalNotes)
       await accessible(page)
       const reopenedSettings = await appearance(page)
       await reopenedSettings
@@ -128,11 +148,7 @@ for (const theme of ['dark', 'light'] as const) {
           exact: true,
         })
         .check()
-      await reopenedSettings
-        .getByRole('button', { name: 'Cerrar ajustes', exact: true })
-        .click()
-      // This reload explicitly discards the fictitious draft after the theme check.
-      page.once('dialog', (dialog) => dialog.accept())
+      await page.goBack()
       await page.reload()
       await expect(page.locator('.aud-app')).toHaveAttribute(
         'data-aud-theme',

@@ -12,7 +12,7 @@ import { openBackups } from './helpers/audio-fixture'
 test.use({ serviceWorkers: 'block' })
 async function settings(page: Page) {
   await openSettings(page)
-  return page.getByRole('dialog', { name: 'Ajustes', exact: true })
+  return page.getByRole('region', { name: 'Ajustes', exact: true })
 }
 async function wallpaper(page: Page, color = '#236b91') {
   const buffer = Buffer.from(
@@ -243,6 +243,11 @@ test('guardar, revisar y abrir un diseño recupera imagen y presentación sin ap
   await expect(panel.getByRole('alert')).toContainText('diseño válido')
   expect(await saved(page)).toEqual(design)
   await page.reload()
+  await expect(page).toHaveURL(/#\/ajustes\/personalizacion$/)
+  await expect(
+    page.getByRole('textbox', { name: 'Nombre de tu colección', exact: true }),
+  ).toHaveValue('Discos de casa')
+  await page.getByRole('button', { name: 'Mi colección', exact: true }).click()
   await expect(
     page.getByRole('heading', { name: 'Discos de casa', exact: true }),
   ).toBeVisible()
@@ -366,11 +371,11 @@ test.describe('Diseño sin conexión', () => {
   }) => {
     await page.goto('/')
     await waitForOfflineReady(page)
-    const panel = await settings(page)
+    await settings(page)
     await wallpaper(page)
     const before = await saved(page)
-    await panel
-      .getByRole('button', { name: 'Cerrar ajustes', exact: true })
+    await page
+      .getByRole('button', { name: 'Mi colección', exact: true })
       .click()
     await context.setOffline(true)
     await page.reload()

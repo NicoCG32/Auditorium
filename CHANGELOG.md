@@ -1,5 +1,9 @@
 # Changelog
 
+## Web — 2026-12-02
+
+- Ajustes usa una misma presentación de página para Personalización, Cuenta, Respaldos, Retirados y Aplicación. Se conservan rutas, historial, contexto musical y protección de formularios sin guardar.
+
 ## Web — 2026-11-28
 
 - Wallpapers propios persistentes, con copia optimizada y selección automática de una de seis paletas CSS. Elección manual, temas claro/oscuro y vista previa en un único panel; intensidad y encuadre opcionales.

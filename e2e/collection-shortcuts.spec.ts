@@ -331,7 +331,7 @@ test('acciones y vistas son legibles por teclado, a 320 px y con texto al 200 % 
       })
       .check()
     await page
-      .getByRole('button', { name: 'Cerrar ajustes', exact: true })
+      .getByRole('button', { name: 'Mi colección', exact: true })
       .click()
     await page.getByRole('button', { name: 'Seleccionar', exact: true }).click()
     await page

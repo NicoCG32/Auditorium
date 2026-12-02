@@ -6,7 +6,7 @@ Esta guía describe los destinos, el regreso con contexto y la protección de bo
 
 La navegación ofrece **Buscar, Mi colección, Deseos, Sugerencias y Ajustes**: lateral en escritorio e inferior en móvil. La colección reúne Álbumes, Artistas, Ejemplares y Calificaciones, con filtros Todos/Físico/Digital. **Añadir álbum** es una acción en la cabecera de cada pantalla. [Guía de la colección](BIBLIOTECA.md).
 
-**Ajustes** abre un panel para personalización y aplicación que conserva la pantalla musical, su reproductor y los formularios. Cerrar ajustes o Escape devuelve el foco al botón de apertura. Cuenta, Respaldos y Retirados abren sus pantallas dentro de la misma organización de ajustes y respetan las guardas de navegación. Las páginas de personalización y aplicación también admiten acceso directo por URL.
+**Ajustes** es una página con cinco apartados: Personalización, Cuenta, Respaldos, Retirados y Aplicación. Todos comparten cabecera y navegación; cada uno tiene su propia URL y funciona con Atrás/Adelante. El reproductor mantiene su contexto. Si abandonas un formulario con cambios, puedes guardarlos, descartarlos o seguir editando antes de navegar. Al volver se recupera el contexto de la pantalla musical.
 
 | Fragmento                               | Destino                                                          |
 | --------------------------------------- | ---------------------------------------------------------------- |

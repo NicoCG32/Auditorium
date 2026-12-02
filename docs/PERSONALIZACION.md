@@ -1,6 +1,6 @@
 # Personalizar tu colección
 
-Abre **Ajustes → Personalización**. La vista previa muestra el fondo, los colores y la presentación mientras los eliges. Puedes cambiar la apariencia sin salir de un álbum ni perder lo que estés escribiendo.
+Abre **Ajustes → Personalización**. La vista previa muestra el fondo, los colores y la presentación mientras los eliges. Personalización comparte la misma página de Ajustes con Cuenta, Respaldos, Retirados y Aplicación. Puedes regresar con Atrás. Si hay un formulario con cambios, Auditorium te ofrece guardarlos, descartarlos o seguir editando antes de salir.
 
 ## Fondo y colores
 

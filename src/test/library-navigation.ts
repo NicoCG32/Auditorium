@@ -45,7 +45,6 @@ export function openLibraryFilters() {
 }
 
 export async function openSettings() {
-  if (screen.queryByRole('dialog', { name: 'Ajustes' })) return
   const button = screen.getByRole('button', { name: 'Ajustes' })
   await waitFor(() => expect(button).toBeEnabled())
   fireEvent.click(button)
