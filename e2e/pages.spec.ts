@@ -653,6 +653,8 @@ test('Pages mantiene la versión y los datos ante una actualización fallida y p
   await expect(page.locator('html')).toHaveAttribute('data-test-build', 'a')
   expect(await rawDatabase(page)).toEqual(before)
   await page.reload()
+  await expect(page).toHaveURL(/\/ajustes\/aplicacion$/)
+  await page.getByRole('button', { name: 'Mi colección', exact: true }).click()
   await expect(
     page.getByRole('button', { name: 'Eclipse', exact: true }),
   ).toBeVisible()

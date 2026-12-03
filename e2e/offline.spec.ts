@@ -443,6 +443,8 @@ test('descarga de actualización fallida conserva versión y datos; permite rein
   expect(await page.locator('html').getAttribute('data-test-build')).toBe('a')
   expect(await rawDatabase(page)).toEqual(before)
   await page.reload()
+  await expect(page).toHaveURL(/\/ajustes\/aplicacion$/)
+  await page.getByRole('button', { name: 'Mi colección', exact: true }).click()
   await expect(
     page.getByRole('button', { name: 'Eclipse', exact: true }),
   ).toBeVisible()

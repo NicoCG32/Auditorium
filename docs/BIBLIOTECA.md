@@ -32,7 +32,7 @@ Las vistas se guardan en este navegador para la biblioteca local actual, hasta 2
 
 ## Personalizar
 
-**Ajustes → Personalización** permite ponerle nombre a tu colección, elegir **Portadas/Lista**, cambiar el tamaño de las portadas y mostrar u ocultar géneros, país y valoraciones en las tarjetas. También contiene los temas **Oscuro/Claro**, el fondo decorativo y una foto de fondo opcional. El panel se cierra con **Cerrar ajustes** o Escape y devuelve el foco a Ajustes. Cambiar la apariencia conserva el reproductor y el formulario abiertos.
+**Ajustes → Personalización** permite ponerle nombre a tu colección, elegir **Portadas/Lista**, cambiar el tamaño de las portadas y mostrar u ocultar géneros, país y valoraciones en las tarjetas. También contiene los temas **Oscuro/Claro**, el fondo decorativo y una foto de fondo opcional. Todos los apartados de Ajustes se abren como páginas. Usa Atrás para regresar o Mi colección para volver a tus discos. La navegación protege los cambios sin guardar de los formularios.
 
 El nombre, la presentación, el tamaño, los detalles y el orden elegido se recuerdan en este navegador, al igual que el tema. Si el navegador no permite guardar preferencias, los controles siguen funcionando durante esa apertura. No modifican álbumes, notas, ejemplares ni deseos. El fondo propio permanece al recargar y el diseño puede trasladarse por separado o con el respaldo completo ZIP3. [Personalización y límites](PERSONALIZACION.md).
 
@@ -62,6 +62,6 @@ Al regresar de una ficha se conservan búsqueda, medio, formato físico, filtros
 
 **Deseos** y **Sugerencias** tienen destinos propios en la navegación musical. **Ajustes** reúne Personalización, Cuenta, Respaldos, Retirados y Aplicación. Los enlaces anteriores de cuenta, respaldos y álbumes retirados siguen abriendo sus pantallas.
 
-**Ajustes → Aplicación** contiene instalación, funcionamiento sin conexión, actualización y almacenamiento. Los avisos importantes aparecen en la página o en el panel de ajustes activo, sin un pie técnico permanente ni cubrir los controles. Una lectura fallida conserva los datos y ofrece reintentar; no se presenta como una colección vacía.
+**Ajustes → Aplicación** contiene instalación, funcionamiento sin conexión, actualización y almacenamiento. Los avisos importantes aparecen en la página activa, sin un pie técnico permanente ni cubrir los controles. Una lectura fallida conserva los datos y ofrece reintentar; no se presenta como una colección vacía.
 
 La presentación se adapta a móvil, escritorio, ambos temas y texto ampliado. Las comprobaciones usan bibliotecas y portadas ficticias; no reemplazan las pruebas físicas con dispositivos y colecciones grandes.

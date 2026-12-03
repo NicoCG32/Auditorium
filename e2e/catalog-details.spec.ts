@@ -519,29 +519,28 @@ test('un fallo del catálogo permite reintentar; una edición incompleta se pued
   expect(after.data.catalog.albums).toEqual(before.data.catalog.albums)
 })
 
-test('a 320 px la selección protege la salida, conserva el foco y es accesible en ambos temas', async ({
-  page,
-}, info) => {
-  await page.setViewportSize({ width: 320, height: 780 })
-  await mockCatalog(page)
-  await seed(page)
-  const panel = await choose(page)
-  await page.getByRole('button', { name: 'Mi colección', exact: true }).focus()
-  await page.keyboard.press('Enter')
-  await page.getByRole('button', { name: 'Seguir editando' }).click()
-  await expect(
-    page.getByRole('button', {
-      name: 'Mi colección',
-      exact: true,
-    }),
-  ).toBeFocused()
-  for (const theme of ['Oscuro', 'Claro']) {
-    await openSettings(page)
+for (const theme of ['Oscuro', 'Claro']) {
+  test(`a 320 px en ${theme} la selección protege la salida, conserva el foco y es accesible`, async ({
+    page,
+  }, info) => {
+    await mockCatalog(page)
+    await seed(page)
     const restoreAppearance = await openSettingsSection(page, 'Personalización')
-
     await page.getByRole('radio', { name: theme, exact: true }).check()
     await restoreAppearance()
-
+    await page.setViewportSize({ width: 320, height: 780 })
+    const panel = await choose(page)
+    await page
+      .getByRole('button', { name: 'Mi colección', exact: true })
+      .focus()
+    await page.keyboard.press('Enter')
+    await page.getByRole('button', { name: 'Seguir editando' }).click()
+    await expect(
+      page.getByRole('button', {
+        name: 'Mi colección',
+        exact: true,
+      }),
+    ).toBeFocused()
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= window.innerWidth,
@@ -558,8 +557,10 @@ test('a 320 px la selección protege la salida, conserva el foco y es accesible 
       path: info.outputPath(`edicion-320-${theme}.png`),
       fullPage: true,
     })
-  }
-  await panel.getByRole('button', { name: 'Cancelar selección' }).click()
-  await page.getByRole('button', { name: 'Mi colección', exact: true }).click()
-  await expect(page.getByRole('dialog')).toHaveCount(0)
-})
+    await panel.getByRole('button', { name: 'Cancelar selección' }).click()
+    await page
+      .getByRole('button', { name: 'Mi colección', exact: true })
+      .click()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+  })
+}

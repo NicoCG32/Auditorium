@@ -286,7 +286,6 @@ function LibraryContent({
         accountLabel={
           account?.getSnapshot().user?.email ?? 'En este dispositivo'
         }
-        onRefresh={refresh}
       >
         <LocalCovers
           repository={repository}

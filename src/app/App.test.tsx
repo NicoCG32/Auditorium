@@ -639,7 +639,6 @@ test('StrictMode abre una biblioteca vacía real y la acción actualiza cambios 
   await waitFor(() =>
     expect(screen.getByRole('button', { name: 'Mi colección' })).toBeEnabled(),
   )
-  fireEvent.click(screen.getByRole('button', { name: 'Cerrar ajustes' }))
   fireEvent.click(screen.getByRole('button', { name: 'Mi colección' }))
   await screen.findByRole('heading', { name: 'Eclipse' })
   expect(albumTitles()).toEqual(['Eclipse', 'Otra órbita'])
@@ -682,7 +681,7 @@ test('lista y cuadrícula mantienen resultados, orden y notas visibles de medio 
       name: 'Mostrar géneros, país y valoraciones',
     }),
   )
-  fireEvent.click(screen.getByRole('button', { name: 'Cerrar ajustes' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Mi colección' }))
   expect(screen.getByText('9,5')).toBeVisible()
   fireEvent.click(screen.getByRole('button', { name: 'Lista' }))
   expect(screen.getByRole('button', { name: 'Lista' })).toHaveAttribute(
@@ -711,7 +710,7 @@ test('muestra datos persistidos después de cerrar y reabrir el repositorio', as
       name: 'Mostrar géneros, país y valoraciones',
     }),
   )
-  fireEvent.click(screen.getByRole('button', { name: 'Cerrar ajustes' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Mi colección' }))
   expect(
     within(
       screen.getByRole('list', { name: 'Álbumes de tu biblioteca' }),
@@ -762,4 +761,38 @@ test('una respuesta tardía del repositorio anterior no reemplaza la vista actua
   expect(
     screen.queryByRole('heading', { name: 'Eclipse' }),
   ).not.toBeInTheDocument()
+})
+
+test('los cinco apartados de Ajustes usan la misma página y no modifican los datos musicales', async () => {
+  const repository = await populated()
+  const before = await repository.readSnapshot()
+  render(<App repository={repository} />)
+  await screen.findByRole('heading', { name: 'Eclipse' })
+  await openSettings()
+  expect(
+    screen.queryByRole('dialog', { name: 'Ajustes' }),
+  ).not.toBeInTheDocument()
+  const region = screen.getByRole('region', { name: 'Ajustes' })
+  for (const label of [
+    'Personalización',
+    'Cuenta',
+    'Respaldos',
+    'Retirados',
+    'Aplicación',
+  ]) {
+    const tabs = screen.getByRole('navigation', { name: 'Ajustes' })
+    const button = within(tabs).getByRole('button', { name: label })
+    fireEvent.click(button)
+    expect(button).toHaveAttribute('aria-current', 'page')
+    expect(
+      screen.getByRole('heading', { name: 'Ajustes', level: 1 }),
+    ).toBeVisible()
+    expect(screen.getByRole('region', { name: 'Ajustes' })).toBe(region)
+    expect(
+      screen.queryByRole('dialog', { name: 'Ajustes' }),
+    ).not.toBeInTheDocument()
+  }
+  fireEvent.click(screen.getByRole('button', { name: 'Mi colección' }))
+  expect(screen.getByRole('heading', { name: 'Eclipse' })).toBeVisible()
+  expect(await repository.readSnapshot()).toEqual(before)
 })

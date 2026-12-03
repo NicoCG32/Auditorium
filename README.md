@@ -79,7 +79,7 @@ Este es un esquema **conceptual**; [el modelo formal](docs/tecnica/02-dominio.md
 
 - **Disponible en 1.1.0:** web/PWA, catálogo, experiencia personal, colección, reproducción, audio local, respaldos y cuenta opcional.
 - **Validación pendiente:** pruebas físicas móviles y de rendimiento con bibliotecas grandes y almacenamiento limitado. La [guía de validación](docs/VALIDACION_RECORRIDO.md) detalla la cobertura actual.
-- **Web actualizada el 28 de noviembre:** wallpapers persistentes, paletas automáticas o manuales y diseños portables, junto a acciones de colección sobre varios discos, vistas guardadas, discografías MusicBrainz y portadas automáticas; DB14/JSON9/ZIP3. [Cambios de la web](CHANGELOG.md).
+- **Web actualizada el 2 de diciembre:** Ajustes con navegación coherente como página, wallpapers persistentes, paletas automáticas o manuales y diseños portables, junto a acciones de colección sobre varios discos, vistas guardadas, discografías MusicBrainz y portadas automáticas; DB14/JSON9/ZIP3. [Cambios de la web](CHANGELOG.md).
 - **Líneas de evolución:** empaquetado nativo de escritorio y Android.
 
 ## Dónde viven tus datos

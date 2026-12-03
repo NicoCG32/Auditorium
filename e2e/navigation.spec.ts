@@ -181,20 +181,19 @@ test('recarga conserva la pantalla y una ruta desconocida permite volver sin per
   ).toBeVisible()
 })
 
-test('diálogo accesible a 320px, teclado y ambos temas sin desbordamiento horizontal', async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 320, height: 800 })
-  await seed(page)
-  await edit(page)
-  await page
-    .getByRole('textbox', { name: 'Título', exact: true })
-    .fill('Borrador para revisar el diálogo')
-  for (const theme of ['Oscuro', 'Claro']) {
+for (const theme of ['Oscuro', 'Claro']) {
+  test(`diálogo accesible a 320px en ${theme}: teclado sin desbordamiento horizontal`, async ({
+    page,
+  }) => {
+    await seed(page)
     const restoreAppearance = await openSettingsSection(page, 'Personalización')
     await page.getByRole('radio', { name: theme, exact: true }).check()
     await restoreAppearance()
-
+    await page.setViewportSize({ width: 320, height: 800 })
+    await edit(page)
+    await page
+      .getByRole('textbox', { name: 'Título', exact: true })
+      .fill('Borrador para revisar el diálogo')
     await page
       .getByRole('button', { name: 'Calificaciones', exact: true })
       .click()
@@ -212,5 +211,8 @@ test('diálogo accesible a 320px, teclado y ambos temas sin desbordamiento horiz
     ).toBe(true)
     await page.keyboard.press('Escape')
     await expect(dialog).not.toBeVisible()
-  }
-})
+    await expect(
+      page.getByRole('textbox', { name: 'Título', exact: true }),
+    ).toHaveValue('Borrador para revisar el diálogo')
+  })
+}

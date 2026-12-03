@@ -1,8 +1,7 @@
-import { useRef, useState, type MouseEvent, type ReactNode } from 'react'
+import type { MouseEvent, ReactNode } from 'react'
 import { routeHash, routeTitle, type Route } from './routes'
 import { useApplicationSettings } from '../settings/application-settings-context'
 import { OfflineNotice } from '../offline/OfflinePanel'
-import { SettingsDialog } from '../settings/SettingsDialog'
 
 function isSettingsRoute(route: Route) {
   return (
@@ -75,7 +74,6 @@ export function AppShell({
   disabled,
   onNavigate,
   accountLabel,
-  onRefresh,
   children,
 }: {
   route: Route
@@ -83,12 +81,9 @@ export function AppShell({
   disabled: boolean
   onNavigate: (route: Route) => void
   accountLabel: string
-  onRefresh: () => void
   children: ReactNode
 }) {
   const { appearance, offline } = useApplicationSettings()
-  const [settingsOpen, setSettingsOpen] = useState(false)
-  const settingsButton = useRef<HTMLButtonElement>(null)
   const settings = isSettingsRoute(route)
   const collection = ['library', 'artists', 'collection', 'ratings'].includes(
     route.kind,
@@ -102,10 +97,6 @@ export function AppShell({
   }
   function navigate(event: MouseEvent<HTMLButtonElement>, next: Route) {
     event.currentTarget.focus()
-    if (next.kind === 'settings' && !settings) {
-      setSettingsOpen(true)
-      return
-    }
     onNavigate(next)
   }
   return (
@@ -131,13 +122,6 @@ export function AppShell({
               key={item.icon}
               type="button"
               id={`nav-${item.route.kind === 'options' ? item.route.section : item.route.kind}`}
-              ref={item.icon === 'settings' ? settingsButton : undefined}
-              aria-haspopup={
-                item.icon === 'settings' && !settings ? 'dialog' : undefined
-              }
-              aria-expanded={
-                item.icon === 'settings' && !settings ? settingsOpen : undefined
-              }
               className={`app-nav-item${item.icon === 'settings' ? ' app-nav-settings' : ''}`}
               aria-current={active(item.route) ? 'page' : undefined}
               disabled={disabled}
@@ -150,10 +134,12 @@ export function AppShell({
         </nav>
         <p className="sidebar-account">{accountLabel}</p>
       </aside>
-      <div className="app-workspace">
-        {offline && !settingsOpen ? (
-          <OfflineNotice controller={offline} />
-        ) : null}
+      <div
+        className="app-workspace"
+        role={settings ? 'region' : undefined}
+        aria-label={settings ? 'Ajustes' : undefined}
+      >
+        {offline ? <OfflineNotice controller={offline} /> : null}
         <div className="workspace-mobile-brand" aria-hidden="true">
           Auditórium
         </div>
@@ -215,17 +201,6 @@ export function AppShell({
         )}
         <div className="workspace-content">{children}</div>
       </div>
-      {settingsOpen ? (
-        <SettingsDialog
-          disabled={disabled}
-          onRefresh={onRefresh}
-          onNavigate={onNavigate}
-          onClose={() => {
-            setSettingsOpen(false)
-            settingsButton.current?.focus({ preventScroll: true })
-          }}
-        />
-      ) : null}
     </div>
   )
 }

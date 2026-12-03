@@ -115,125 +115,126 @@ test('favorito, alternativas, referencia temporal y cancelación conservan todos
   ).toBe(true)
 })
 
-test('errores, callbacks tardíos, lista y navegación liberan YouTube sin autoplay ni cambios personales', async ({
-  page,
-}, info) => {
-  await page.setViewportSize({ width: 320, height: 800 })
-  await mockStreaming(page)
-  const fixture = await restorePlayback(page)
-  await page
-    .getByRole('combobox', { name: 'Enlace para escuchar' })
-    .selectOption(fixtureId(901))
-  await page
-    .getByRole('button', { name: 'Cargar reproductor de YouTube' })
-    .click()
-  await expect(
-    page.getByText('YouTube está listo. Pulsa reproducir en sus controles.'),
-  ).toBeVisible()
-  const frame = page.locator('iframe[title="Reproductor de YouTube"]')
-  const bounds = await frame.boundingBox()
-  expect(bounds!.width).toBeGreaterThanOrEqual(200)
-  expect(bounds!.height).toBeGreaterThanOrEqual(200)
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= window.innerWidth,
-    ),
-  ).toBe(true)
-  expect(
-    (
-      await new AxeBuilder({ page })
-        .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
-        .analyze()
-    ).violations,
-  ).toEqual([])
-  await page.screenshot({
-    path: info.outputPath('youtube-dark-320.png'),
-    fullPage: true,
-  })
-  const restoreAppearance = await openSettingsSection(page, 'Personalización')
-  const appearance = page.getByRole('region', {
-    name: 'Personalización',
-    exact: true,
-  })
-
-  await appearance.getByRole('radio', { name: 'Claro', exact: true }).check()
-  await restoreAppearance()
-  await page.setViewportSize({ width: 1280, height: 900 })
-  expect(
-    (
-      await new AxeBuilder({ page })
-        .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
-        .analyze()
-    ).violations,
-  ).toEqual([])
-  await page.screenshot({
-    path: info.outputPath('youtube-light-1280.png'),
-    fullPage: true,
-  })
-  expect(
-    await page.evaluate(() => (window as MockYouTubeHost).__ytSessions!.length),
-  ).toBe(1)
-  expect(
-    new URL((await frame.getAttribute('src'))!).searchParams.get('autoplay'),
-  ).toBe('0')
-  for (const [index, code] of [2, 5, 100, 101, 150, 153].entries()) {
-    if (index) {
-      await page
-        .getByRole('button', { name: 'Reintentar reproductor de YouTube' })
-        .click()
+for (const theme of ['Oscuro', 'Claro']) {
+  test(`en ${theme}: errores, callbacks tardíos, lista y navegación liberan YouTube sin autoplay ni cambios personales`, async ({
+    page,
+  }, info) => {
+    await mockStreaming(page)
+    const fixture = await restorePlayback(page)
+    const restoreAppearance = await openSettingsSection(page, 'Personalización')
+    await page.getByRole('radio', { name: theme, exact: true }).check()
+    await restoreAppearance()
+    await page.setViewportSize({ width: 320, height: 800 })
+    await page
+      .getByRole('combobox', { name: 'Enlace para escuchar' })
+      .selectOption(fixtureId(901))
+    await page
+      .getByRole('button', { name: 'Cargar reproductor de YouTube' })
+      .click()
+    await expect(
+      page.getByText('YouTube está listo. Pulsa reproducir en sus controles.'),
+    ).toBeVisible()
+    const frame = page.locator('iframe[title="Reproductor de YouTube"]')
+    const bounds = await frame.boundingBox()
+    expect(bounds!.width).toBeGreaterThanOrEqual(200)
+    expect(bounds!.height).toBeGreaterThanOrEqual(200)
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true)
+    expect(
+      (
+        await new AxeBuilder({ page })
+          .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+          .analyze()
+      ).violations,
+    ).toEqual([])
+    await page.screenshot({
+      path: info.outputPath(`youtube-${theme}-320.png`),
+      fullPage: true,
+    })
+    await page.setViewportSize({ width: 1280, height: 900 })
+    expect(
+      (
+        await new AxeBuilder({ page })
+          .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+          .analyze()
+      ).violations,
+    ).toEqual([])
+    await page.screenshot({
+      path: info.outputPath(`youtube-${theme}-1280.png`),
+      fullPage: true,
+    })
+    expect(
+      await page.evaluate(
+        () => (window as MockYouTubeHost).__ytSessions!.length,
+      ),
+    ).toBe(1)
+    expect(
+      new URL((await frame.getAttribute('src'))!).searchParams.get('autoplay'),
+    ).toBe('0')
+    for (const [index, code] of [2, 5, 100, 101, 150, 153].entries()) {
+      if (index) {
+        await page
+          .getByRole('button', { name: 'Reintentar reproductor de YouTube' })
+          .click()
+        await expect(
+          page.getByText(
+            'YouTube está listo. Pulsa reproducir en sus controles.',
+          ),
+        ).toBeVisible()
+      }
+      await page.evaluate((code) => {
+        const host = window as MockYouTubeHost,
+          last = host.__ytSessions!.at(-1)!
+        last.events.onError({ data: code })
+        last.events.onReady()
+        last.events.onStateChange({ data: 1 })
+      }, code)
+      await frame.dispatchEvent('load')
+      await expect(page.locator('[data-playback-state="error"]')).toHaveCount(1)
       await expect(
-        page.getByText(
-          'YouTube está listo. Pulsa reproducir en sus controles.',
-        ),
+        page.getByRole('link', { name: 'Abrir en el servicio: YouTube' }),
       ).toBeVisible()
     }
-    await page.evaluate((code) => {
-      const host = window as MockYouTubeHost,
-        last = host.__ytSessions!.at(-1)!
-      last.events.onError({ data: code })
-      last.events.onReady()
-      last.events.onStateChange({ data: 1 })
-    }, code)
-    await frame.dispatchEvent('load')
-    await expect(page.locator('[data-playback-state="error"]')).toHaveCount(1)
+    await page
+      .getByRole('combobox', { name: 'Enlace para escuchar' })
+      .selectOption(fixtureId(904))
+    await expect(frame).toHaveCount(0)
+    await page
+      .getByRole('button', { name: 'Cargar reproductor de YouTube' })
+      .click()
     await expect(
-      page.getByRole('link', { name: 'Abrir en el servicio: YouTube' }),
+      page.getByText('YouTube está listo. Pulsa reproducir en sus controles.'),
     ).toBeVisible()
-  }
-  await page
-    .getByRole('combobox', { name: 'Enlace para escuchar' })
-    .selectOption(fixtureId(904))
-  await expect(frame).toHaveCount(0)
-  await page
-    .getByRole('button', { name: 'Cargar reproductor de YouTube' })
-    .click()
-  await expect(
-    page.getByText('YouTube está listo. Pulsa reproducir en sus controles.'),
-  ).toBeVisible()
-  expect(
-    new URL((await frame.getAttribute('src'))!).searchParams.get('list'),
-  ).toBe('PLficticia12345')
-  await page.evaluate(() =>
-    (window as MockYouTubeHost)
-      .__ytSessions!.at(-1)!
-      .events.onStateChange({ data: 1 }),
-  )
-  await expect(
-    page.getByText('Reproducción iniciada en YouTube.'),
-  ).toBeVisible()
-  await page.getByRole('button', { name: 'Mi colección', exact: true }).click()
-  await expect(page.locator('iframe')).toHaveCount(0)
-  const result = await page.evaluate(() => {
-    const host = window as MockYouTubeHost
-    host.__ytSessions![0]!.events.onError({ data: 100 })
-    return {
-      destroyed: host.__ytSessions!.every((session) => session.destroyed),
-      playCalls: host.__ytPlayCalls ?? 0,
-    }
+    expect(
+      new URL((await frame.getAttribute('src'))!).searchParams.get('list'),
+    ).toBe('PLficticia12345')
+    await page.evaluate(() =>
+      (window as MockYouTubeHost)
+        .__ytSessions!.at(-1)!
+        .events.onStateChange({ data: 1 }),
+    )
+    await expect(
+      page.getByText('Reproducción iniciada en YouTube.'),
+    ).toBeVisible()
+    await page
+      .getByRole('button', { name: 'Mi colección', exact: true })
+      .click()
+    await expect(page.locator('iframe')).toHaveCount(0)
+    const result = await page.evaluate(() => {
+      const host = window as MockYouTubeHost
+      host.__ytSessions![0]!.events.onError({ data: 100 })
+      return {
+        destroyed: host.__ytSessions!.every((session) => session.destroyed),
+        playCalls: host.__ytPlayCalls ?? 0,
+      }
+    })
+    expect(result).toEqual({ destroyed: true, playCalls: 0 })
+    expect((await playbackBackup(page)).data).toEqual(fixture.data)
   })
-  expect(result).toEqual({ destroyed: true, playCalls: 0 })
-  expect((await playbackBackup(page)).data).toEqual(fixture.data)
-})
+}
 
 test('salida genérica, desconexión y fallo de script permiten continuar y reintentar por teclado', async ({
   page,

@@ -112,6 +112,19 @@ test('Biblioteca vacía y poblada conserva jerarquía y legibilidad en ambos tem
           .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
           .analyze()
         expect(violations.violations).toEqual([])
+        const covers = page.locator('.album-cover-image')
+        await expect(covers).toHaveCount(state === 'populated' ? 5 : 0)
+        for (const cover of await covers.all()) {
+          await cover.scrollIntoViewIfNeeded()
+          await expect
+            .poll(() =>
+              cover.evaluate(
+                (image) => (image as HTMLImageElement).naturalWidth,
+              ),
+            )
+            .toBeGreaterThan(0)
+        }
+        await page.evaluate(() => window.scrollTo(0, 0))
         await page.locator('img').evaluateAll(async (images) => {
           await Promise.all(
             images.map((image) =>
@@ -214,11 +227,17 @@ test('filtros combinados, portada, regreso, teclado y texto ampliado conservan e
     page.getByRole('combobox', { name: 'Género', exact: true }),
   ).toBeVisible()
   await noOverflow(page)
+  const previousPage = page.url()
   await openSettings(page)
   await page.keyboard.press('Escape')
   await expect(
+    page.getByRole('region', { name: 'Ajustes', exact: true }),
+  ).toBeVisible()
+  await expect(
     page.getByRole('dialog', { name: 'Ajustes', exact: true }),
   ).toHaveCount(0)
+  await page.goBack()
+  await expect(page).toHaveURL(previousPage)
   await expect(
     page.getByRole('button', { name: 'Ajustes', exact: true }),
   ).toBeFocused()
