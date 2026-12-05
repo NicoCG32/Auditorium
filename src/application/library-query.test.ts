@@ -9,6 +9,7 @@ import {
   times,
 } from '../domain/library/library.fixture'
 import type { LocalSnapshot } from '../domain/repositories/local-repository'
+import { largeLibraryBackup } from '../test/large-library.fixture'
 import {
   defaultLibraryFilters,
   libraryFilterOptions,
@@ -29,6 +30,26 @@ function snapshot(): LocalSnapshot {
     library,
   }
 }
+
+test('una colección grande no vuelve a recorrer las valoraciones por cada álbum', () => {
+  const data = largeLibraryBackup(1000).data
+  let reads = 0
+  data.library.albumGenreRatings = data.library.albumGenreRatings.map(
+    (row) => ({
+      ...row,
+      get userAlbumId() {
+        reads++
+        return row.userAlbumId
+      },
+    }),
+  )
+  const albums = projectLibrary(data)
+  expect(albums).toHaveLength(1000)
+  expect(
+    albums.every((album) => Object.keys(album.genreScores ?? {}).length === 3),
+  ).toBe(true)
+  expect(reads).toBeLessThanOrEqual(data.library.albumGenreRatings.length * 3)
+})
 
 test('clasificación y publicación se buscan sin convertir géneros ni adquisiciones', () => {
   const data = snapshot()

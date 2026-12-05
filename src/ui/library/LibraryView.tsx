@@ -8,7 +8,14 @@ import {
 import { AlbumCard } from './AlbumCard'
 import { useLocalCovers } from './cover-context'
 import { LibraryControls } from './LibraryControls'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import {
+  useDeferredValue,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import type {
   LocalSnapshot,
   TransactionalLocalRepository,
@@ -27,6 +34,8 @@ import {
 } from '../../application/library-holdings'
 
 export function LibraryView({
+  pagination,
+  onPageChange,
   albums,
   snapshot,
   filters,
@@ -49,6 +58,8 @@ export function LibraryView({
   format,
   onFormatChange,
 }: {
+  pagination: { criteria: string; page: number }
+  onPageChange: (pagination: { criteria: string; page: number }) => void
   albums: LibraryAlbum[]
   snapshot: LocalSnapshot
   filters: LibraryFilters
@@ -80,8 +91,42 @@ export function LibraryView({
     () => indexLibraryHoldings(snapshot, albums),
     [snapshot, albums],
   )
-  const visible = queryLibrary(albums, filters).filter((album) =>
-    inCollectionMedium(collection.holdings.get(album.id), medium, format),
+  const search = useDeferredValue(filters.search)
+  const updating = search !== filters.search
+  const {
+    listening,
+    rating,
+    order,
+    genre = '',
+    country = '',
+    ratingBasis = 'auto',
+  } = filters
+  const visible = useMemo(
+    () =>
+      queryLibrary(albums, {
+        search,
+        listening,
+        rating,
+        order,
+        genre,
+        country,
+        ratingBasis,
+      }).filter((album) =>
+        inCollectionMedium(collection.holdings.get(album.id), medium, format),
+      ),
+    [
+      albums,
+      search,
+      listening,
+      rating,
+      order,
+      genre,
+      country,
+      ratingBasis,
+      collection,
+      medium,
+      format,
+    ],
   )
   const scope = `${snapshot.identity.userId}:${snapshot.identity.createdAt}`
   const criteria = JSON.stringify([
@@ -94,6 +139,38 @@ export function LibraryView({
     medium,
     format,
   ])
+  const pageCriteria = JSON.stringify([
+    scope,
+    search,
+    listening,
+    rating,
+    order,
+    genre,
+    country,
+    ratingBasis,
+    medium,
+    format,
+  ])
+  const pageSize = 60
+  const pages = Math.max(1, Math.ceil(visible.length / pageSize))
+  const page =
+    pagination.criteria === pageCriteria
+      ? Math.max(0, Math.min(pagination.page, pages - 1))
+      : 0
+  const albumList = useRef<HTMLUListElement>(null)
+  const focusPage = useRef(false)
+  useLayoutEffect(() => {
+    if (!focusPage.current) return
+    focusPage.current = false
+    albumList.current?.scrollIntoView({ block: 'start' })
+    albumList.current
+      ?.querySelector<HTMLButtonElement>('.album-title-button')
+      ?.focus({ preventScroll: true })
+  }, [page, pageCriteria])
+  function changePage(next: number) {
+    focusPage.current = true
+    onPageChange({ criteria: pageCriteria, page: next })
+  }
   const [selection, setSelection] = useState({
     scope,
     criteria,
@@ -113,7 +190,10 @@ export function LibraryView({
   const [focusRequest, setFocusRequest] = useState<{
     target: HTMLElement | null
   }>()
-  const visibleIds = new Set(visible.map((album) => album.id))
+  const visibleIds = useMemo(
+    () => new Set(visible.map((album) => album.id)),
+    [visible],
+  )
   const selectedIds =
     selection.scope === scope && selection.criteria === criteria
       ? selection.ids.filter((id) => visibleIds.has(id))
@@ -302,7 +382,9 @@ export function LibraryView({
       />
       <div className="library-results">
         <p role="status" className="text-sm text-muted">
-          {visible.length} de {albums.length}{' '}
+          {visible.length > pageSize
+            ? `${page * pageSize + 1}–${Math.min((page + 1) * pageSize, visible.length)} de ${visible.length}`
+            : `${visible.length} de ${albums.length}`}{' '}
           {albums.length === 1 ? 'álbum' : 'álbumes'}
         </p>
         {!selection.active ? (
@@ -349,6 +431,11 @@ export function LibraryView({
           {notice}
         </p>
       ) : null}
+      {updating ? (
+        <p role="status" className="text-sm text-muted">
+          Buscando en tu colección…
+        </p>
+      ) : null}
       {selection.active ? (
         <section
           className="collection-selection"
@@ -366,7 +453,9 @@ export function LibraryView({
                 type="button"
                 className="text-button"
                 disabled={
-                  visible.length === 0 || selectedIds.length === visible.length
+                  updating ||
+                  visible.length === 0 ||
+                  selectedIds.length === visible.length
                 }
                 onClick={() =>
                   setSelection({
@@ -377,7 +466,7 @@ export function LibraryView({
                   })
                 }
               >
-                Seleccionar visibles
+                Seleccionar resultados
               </button>
               <button
                 type="button"
@@ -452,6 +541,9 @@ export function LibraryView({
           </div>
           <p className="text-xs text-muted">
             La selección se reinicia al cambiar los filtros.
+            {visible.length > pageSize
+              ? ' Incluye los resultados de todas las páginas.'
+              : ''}
           </p>
         </section>
       ) : null}
@@ -481,50 +573,84 @@ export function LibraryView({
         </section>
       ) : (
         <ul
+          ref={albumList}
+          aria-busy={updating}
           aria-label="Álbumes de tu biblioteca"
           className={view === 'grid' ? 'album-grid' : 'album-list'}
         >
-          {visible.map((album) => (
-            <AlbumCard
-              key={album.id}
-              album={album}
-              view={view}
-              artists={artists.get(album.albumId) ?? []}
-              onArtist={onArtist}
-              {...(selection.active
-                ? {
-                    selection: {
-                      checked: selected.has(album.id),
-                      onToggle: () => toggle(album.id),
-                    },
-                  }
-                : {
-                    onActions: (source) =>
-                      openBatch(
-                        [album.id],
-                        { kind: 'own', format: 'cd' },
-                        source,
-                      ),
-                  })}
-              {...(collection.holdings.has(album.id)
-                ? { collection: collection.holdings.get(album.id)! }
-                : {})}
-              details={
-                details ||
-                Boolean(
-                  filters.genre ||
-                  filters.country ||
-                  filters.listening !== 'all' ||
-                  filters.rating !== 'all' ||
-                  ['rating', 'genre', 'country'].includes(filters.order),
-                )
-              }
-              {...(context ? { ratingGenre: context } : {})}
-              onOpen={() => onOpen(album.id)}
-            />
-          ))}
+          {visible
+            .slice(page * pageSize, (page + 1) * pageSize)
+            .map((album) => (
+              <AlbumCard
+                key={album.id}
+                album={album}
+                view={view}
+                artists={artists.get(album.albumId) ?? []}
+                onArtist={onArtist}
+                {...(selection.active
+                  ? {
+                      selection: {
+                        checked: selected.has(album.id),
+                        onToggle: () => toggle(album.id),
+                      },
+                    }
+                  : {
+                      onActions: (source) =>
+                        openBatch(
+                          [album.id],
+                          { kind: 'own', format: 'cd' },
+                          source,
+                        ),
+                    })}
+                {...(collection.holdings.has(album.id)
+                  ? { collection: collection.holdings.get(album.id)! }
+                  : {})}
+                details={
+                  details ||
+                  Boolean(
+                    filters.genre ||
+                    filters.country ||
+                    filters.listening !== 'all' ||
+                    filters.rating !== 'all' ||
+                    ['rating', 'genre', 'country'].includes(filters.order),
+                  )
+                }
+                {...(context ? { ratingGenre: context } : {})}
+                onOpen={() => onOpen(album.id)}
+              />
+            ))}
         </ul>
       )}
+      {visible.length > pageSize ? (
+        <nav
+          className="library-pagination"
+          aria-label="Páginas de la colección"
+        >
+          <p role="status" className="text-sm text-muted">
+            {page * pageSize + 1}–
+            {Math.min((page + 1) * pageSize, visible.length)} de{' '}
+            {visible.length} · Página {page + 1} de {pages}
+          </p>
+          <div className="flex gap-3">
+            <button
+              type="button"
+              className="action-button"
+              disabled={updating || page === 0}
+              onClick={() => changePage(page - 1)}
+            >
+              Anterior
+            </button>
+            <button
+              type="button"
+              className="action-button"
+              disabled={updating || page === pages - 1}
+              onClick={() => changePage(page + 1)}
+            >
+              Siguiente
+            </button>
+          </div>
+        </nav>
+      ) : null}
       {viewsOpen ? (
         <CollectionViewsDialog
           saved={savedViews}

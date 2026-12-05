@@ -61,7 +61,7 @@ test('seleccionar, revisar y registrar formatos conserva copias previas y excluy
   const before = await seed(page)
   await page.getByRole('button', { name: 'Seleccionar', exact: true }).click()
   await page
-    .getByRole('button', { name: 'Seleccionar visibles', exact: true })
+    .getByRole('button', { name: 'Seleccionar resultados', exact: true })
     .click()
   await expect(selection(page)).toContainText('4 álbumes seleccionados')
   await page
@@ -125,7 +125,7 @@ test('cambiar filtros vacía la selección y las acciones rápidas aplican deseo
   const before = await seed(page)
   await page.getByRole('button', { name: 'Seleccionar', exact: true }).click()
   await page
-    .getByRole('button', { name: 'Seleccionar visibles', exact: true })
+    .getByRole('button', { name: 'Seleccionar resultados', exact: true })
     .click()
   await page.getByRole('button', { name: /^Digital 1$/ }).click()
   await expect(selection(page)).toContainText('0 álbumes seleccionados')
@@ -141,7 +141,7 @@ test('cambiar filtros vacía la selección y las acciones rápidas aplican deseo
     .fill('Otra')
   await expect(selection(page)).toContainText('0 álbumes seleccionados')
   await page
-    .getByRole('button', { name: 'Seleccionar visibles', exact: true })
+    .getByRole('button', { name: 'Seleccionar resultados', exact: true })
     .click()
   await selection(page)
     .getByRole('button', { name: 'Escucha', exact: true })
@@ -335,7 +335,7 @@ test('acciones y vistas son legibles por teclado, a 320 px y con texto al 200 % 
       .click()
     await page.getByRole('button', { name: 'Seleccionar', exact: true }).click()
     await page
-      .getByRole('button', { name: 'Seleccionar visibles', exact: true })
+      .getByRole('button', { name: 'Seleccionar resultados', exact: true })
       .click()
     await selection(page)
       .getByRole('button', { name: 'Lo tengo', exact: true })

@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { waitForScreen } from '../test/library-navigation'
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { CatalogCandidate } from '../application/catalog-lookup'
@@ -49,6 +50,7 @@ async function form() {
     expect(screen.getByRole('button', { name: 'Añadir álbum' })).toBeEnabled(),
   )
   fireEvent.click(screen.getByRole('button', { name: 'Añadir álbum' }))
+  await waitForScreen()
   fireEvent.change(screen.getByRole('combobox', { name: 'Artista' }), {
     target: { value: 'Conjunto ficticio' },
   })

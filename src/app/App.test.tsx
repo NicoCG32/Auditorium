@@ -1,4 +1,5 @@
 import {
+  waitForScreen,
   openSettings,
   openAlbumArea,
   openExperience,
@@ -81,7 +82,8 @@ async function openAlbumForm(repository: IndexedDbRepository) {
     expect(screen.getByRole('button', { name: 'Añadir álbum' })).toBeEnabled(),
   )
   fireEvent.click(screen.getByRole('button', { name: 'Añadir álbum' }))
-  fireEvent.click(screen.getByText('Detalles del álbum (opcionales)'))
+  await waitForScreen()
+  fireEvent.click(await screen.findByText('Detalles del álbum (opcionales)'))
 }
 function fillAlbum(artist = 'Umbral Ficticio', title = 'Eclipse Nuevo') {
   fireEvent.change(screen.getByRole('combobox', { name: 'Artista' }), {
@@ -157,6 +159,8 @@ async function openRating(repository: IndexedDbRepository) {
   render(<App repository={repository} />)
   const button = await screen.findByRole('button', { name: 'Eclipse' })
   fireEvent.click(button)
+  await waitForScreen()
+  await screen.findByRole('button', { name: 'Recalificar álbum' })
   openExperience()
   return screen.getByRole('textbox', { name: 'Nota del álbum' })
 }
@@ -179,8 +183,9 @@ test('la ficha prioriza consulta y experiencia sin formularios secundarios abier
     before = await repository.readSnapshot()
   render(<App repository={repository} />)
   fireEvent.click(await screen.findByRole('button', { name: 'Eclipse' }))
+  await waitForScreen()
   expect(
-    screen.getByRole('button', { name: 'Recalificar álbum' }),
+    await screen.findByRole('button', { name: 'Recalificar álbum' }),
   ).toBeVisible()
   expect(
     screen.queryByRole('textbox', { name: 'Nota del álbum' }),
@@ -635,7 +640,9 @@ test('StrictMode abre una biblioteca vacía real y la acción actualiza cambios 
   await populated()
   await openSettings()
   fireEvent.click(screen.getByRole('button', { name: 'Aplicación' }))
-  fireEvent.click(screen.getByRole('button', { name: 'Actualizar biblioteca' }))
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Actualizar biblioteca' }),
+  )
   await waitFor(() =>
     expect(screen.getByRole('button', { name: 'Mi colección' })).toBeEnabled(),
   )

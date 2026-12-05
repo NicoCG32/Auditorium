@@ -59,7 +59,7 @@ Este es un esquema **conceptual**; [el modelo formal](docs/tecnica/02-dominio.md
 
 **Biblioteca y catálogo.** Registrar álbumes manualmente, artistas, créditos, géneros, ediciones, pistas y variantes; revisar candidatos de Wikidata cuando lo solicites, sin copiar cambios automáticamente.
 
-**Colección y personalización.** Navegación lateral en escritorio e inferior en móvil, con Buscar, Mi colección, Deseos, Sugerencias y Ajustes. La colección reúne Álbumes, Artistas, Ejemplares y Calificaciones, con filtros de físico, digital y formato físico. Acciones rápidas, selección de varios discos y vistas con nombre permiten organizarla sin abrir cada ficha. La personalización se abre sin interrumpir el reproductor ni salir de un formulario; cuenta, respaldos y mantenimiento están en Ajustes. [Guía de la colección](docs/BIBLIOTECA.md).
+**Colección y personalización.** Navegación lateral en escritorio e inferior en móvil, con Buscar, Mi colección, Deseos, Sugerencias y Ajustes. La colección reúne Álbumes, Artistas, Ejemplares y Calificaciones, con filtros de físico, digital y formato físico. Acciones rápidas, selección de varios discos y vistas con nombre permiten organizarla sin abrir cada ficha. Personalización, cuenta, respaldos y mantenimiento comparten la página de Ajustes; salir de un formulario protege sus cambios pendientes. [Guía de la colección](docs/BIBLIOTECA.md).
 
 **Discografías por artista.** Buscar una banda en MusicBrainz, seleccionar varias obras y revisar coincidencias antes de incorporarlas. El servicio de consulta está configurado en la web; otras instalaciones necesitan alojarlo. [Recorrido y configuración](docs/DISCOGRAFIAS.md).
 
@@ -78,8 +78,8 @@ Este es un esquema **conceptual**; [el modelo formal](docs/tecnica/02-dominio.md
 ## Estado del proyecto
 
 - **Disponible en 1.1.0:** web/PWA, catálogo, experiencia personal, colección, reproducción, audio local, respaldos y cuenta opcional.
-- **Validación pendiente:** pruebas físicas móviles y de rendimiento con bibliotecas grandes y almacenamiento limitado. La [guía de validación](docs/VALIDACION_RECORRIDO.md) detalla la cobertura actual.
-- **Web actualizada el 2 de diciembre:** Ajustes con navegación coherente como página, wallpapers persistentes, paletas automáticas o manuales y diseños portables, junto a acciones de colección sobre varios discos, vistas guardadas, discografías MusicBrainz y portadas automáticas; DB14/JSON9/ZIP3. [Cambios de la web](CHANGELOG.md).
+- **Validación pendiente:** pruebas físicas móviles y con almacenamiento limitado. Hay pruebas automáticas con colecciones grandes y presupuestos de código, tarjetas y portadas. [Rendimiento](docs/RENDIMIENTO.md) · [Cobertura de validación](docs/VALIDACION_RECORRIDO.md).
+- **Web actualizada el 5 de diciembre:** pantallas bajo demanda con estados de espera, colección por páginas y portadas con memoria acotada, además de Ajustes coherentes, wallpapers, paletas y diseños portables; DB14/JSON9/ZIP3. [Cambios de la web](CHANGELOG.md).
 - **Líneas de evolución:** empaquetado nativo de escritorio y Android.
 
 ## Dónde viven tus datos

@@ -29,6 +29,7 @@ import { CoverDownload } from '../../infrastructure/browser/cover-download'
 import { CoversContext } from './cover-context'
 import { discographyClassification } from '../../application/discography-catalog'
 import { classificationLabel } from '../../domain/catalog/classification'
+import { CoverUrlCache } from '../../infrastructure/browser/cover-url-cache'
 
 export function LocalCovers({
   repository,
@@ -92,15 +93,18 @@ function CoverSession({
     new Map(snapshot.catalog.albums.map((row) => [row.id, row.coverUrl])),
   )
   const queued = useRef(new Set<string>())
-  const urls = useRef(new Map<string, Promise<string | undefined>>())
-  const objectUrls = useRef(new Set<string>())
-  const identity = useRef(snapshot.identity)
+  const { userId, createdAt } = snapshot.identity
+  const imageCache = useMemo(() => {
+    const owner = { userId, createdAt }
+    return new CoverUrlCache((source) =>
+      repository.readCoverFile(source, owner),
+    )
+  }, [repository, userId, createdAt])
   const commit = useRef(onCommitted)
   const resetSession = useEffectEvent(() => {
     active.current?.abort()
     active.current = undefined
     epoch.current = {}
-    identity.current = snapshot.identity
     seen.current = new Set(
       snapshot.library.userAlbums.map((row) => row.albumId),
     )
@@ -108,9 +112,7 @@ function CoverSession({
       snapshot.catalog.albums.map((row) => [row.id, row.coverUrl]),
     )
     queued.current.clear()
-    urls.current.clear()
-    for (const url of objectUrls.current) URL.revokeObjectURL(url)
-    objectUrls.current.clear()
+    imageCache.clear()
   })
   // Reset cover work without remounting account/restore forms and their receipts.
   useLayoutEffect(() => {
@@ -121,48 +123,20 @@ function CoverSession({
   }, [onCommitted])
   useEffect(() => {
     mounted.current = true
-    const allocated = objectUrls.current
-    const cached = urls.current
     return () => {
       mounted.current = false
       active.current?.abort()
       active.current = undefined
       epoch.current = {}
-      for (const url of allocated) URL.revokeObjectURL(url)
-      allocated.clear()
-      cached.clear()
+      imageCache.clear()
     }
-  }, [])
-  const load = useCallback(
-    async (url: string) => {
+  }, [imageCache])
+  const acquire = useCallback(
+    (url: string) => {
       if (!coverSourceSchema.safeParse(url).success) return
-      const currentEpoch = epoch.current
-      if (!urls.current.has(url))
-        urls.current.set(
-          url,
-          repository
-            .readCoverFile(url, identity.current)
-            .then((file) => {
-              if (!file || !mounted.current || currentEpoch !== epoch.current) {
-                if (currentEpoch === epoch.current) urls.current.delete(url)
-                return
-              }
-              const local = URL.createObjectURL(
-                new Blob([new Uint8Array(file.bytes)], {
-                  type: file.attachment.mime,
-                }),
-              )
-              objectUrls.current.add(local)
-              return local
-            })
-            .catch(() => {
-              if (currentEpoch === epoch.current) urls.current.delete(url)
-              return undefined
-            }),
-        )
-      return urls.current.get(url)
+      return imageCache.acquire(url)
     },
-    [repository],
+    [imageCache],
   )
   const refresh = useCallback(async () => {
     const currentEpoch = epoch.current
@@ -172,8 +146,9 @@ function CoverSession({
       next.catalog.albums.map((row) => [row.id, row.coverUrl]),
     )
     if (!mounted.current) return
+    imageCache.clear()
     setRevision((value) => value + 1)
-  }, [])
+  }, [imageCache])
   const run = useCallback(
     async (ids: string[]) => {
       if (active.current) {
@@ -435,7 +410,7 @@ function CoverSession({
       </section>
     ) : null
   const value = {
-    load,
+    acquire,
     revision,
     busy,
     activity,
