@@ -135,6 +135,15 @@ function projectEntries(
     rows.push(credit)
     credits.set(credit.albumId, rows)
   }
+  const genreRatingsByEntry = new Map<
+    string,
+    typeof snapshot.library.albumGenreRatings
+  >()
+  for (const rating of snapshot.library.albumGenreRatings) {
+    const rows = genreRatingsByEntry.get(rating.userAlbumId) ?? []
+    rows.push(rating)
+    genreRatingsByEntry.set(rating.userAlbumId, rows)
+  }
   return snapshot.library.userAlbums
     .filter((entry) => (entry.deletedAt !== undefined) === removed)
     .map((entry) => {
@@ -159,9 +168,7 @@ function projectEntries(
         names.flatMap((name) => (name.country ? [name.country] : [])),
       )
       const rating = ratings.get(entry.id)
-      const genreRatings = snapshot.library.albumGenreRatings.filter(
-        (row) => row.userAlbumId === entry.id,
-      )
+      const genreRatings = genreRatingsByEntry.get(entry.id) ?? []
       return {
         id: entry.id,
         albumId: album.id,

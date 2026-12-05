@@ -1,4 +1,8 @@
-import { openAlbumArea, openExperience } from '../test/library-navigation'
+import {
+  waitForScreen,
+  openAlbumArea,
+  openExperience,
+} from '../test/library-navigation'
 import { openLibraryFilters } from '../test/library-navigation'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb'
@@ -41,6 +45,7 @@ afterEach(async () => {
 async function edit() {
   render(<App repository={repository} />)
   fireEvent.click(await screen.findByRole('button', { name: 'Eclipse' }))
+  await waitForScreen()
   fireEvent.click(screen.getByRole('button', { name: 'Editar álbum' }))
   expect(screen.getByRole('heading', { name: 'Editar álbum' })).toHaveFocus()
 }
@@ -158,6 +163,7 @@ test('cambiar de editor permite conservar el borrador o guardarlo antes de edita
   const before = await repository.readSnapshot()
   render(<App repository={repository} />)
   fireEvent.click(await screen.findByRole('button', { name: 'Eclipse' }))
+  await waitForScreen()
   openExperience()
   change('Notas personales', 'Borrador ficticio por guardar')
   fireEvent.click(screen.getByRole('button', { name: 'Editar álbum' }))

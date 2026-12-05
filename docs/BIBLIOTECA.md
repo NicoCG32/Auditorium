@@ -16,9 +16,11 @@ Para registrar una copia, abre el álbum y usa **Mi colección**. El medio y el 
 
 ## Acciones rápidas y selección
 
+Las colecciones grandes se muestran en páginas de 60 álbumes. El contador indica el tramo que estás viendo; **Anterior** y **Siguiente** permiten recorrerla sin cargar todas las portadas a la vez. Al volver de una ficha se conserva la página. La búsqueda y los filtros siempre consultan la colección completa.
+
 El botón de tres puntos de una tarjeta abre **Lo tengo**, **Lo quiero** y **Escucha** para ese álbum. Con teclado aparece al enfocar la tarjeta; en pantallas táctiles está siempre visible.
 
-Para actuar sobre varios discos, pulsa **Seleccionar** y marca sus portadas o títulos. **Seleccionar visibles** incluye los resultados actuales. **Lo tengo** registra un formato, **Lo quiero** añade un deseo de ese formato y **Escucha** cambia el estado de escucha. Antes de confirmar se muestra cada disco y si cambiará o ya está actualizado. Puedes cancelar la revisión sin guardar.
+Para actuar sobre varios discos, pulsa **Seleccionar** y marca sus portadas o títulos. **Seleccionar resultados** incluye todos los resultados de los filtros actuales, también los de otras páginas. **Lo tengo** registra un formato, **Lo quiero** añade un deseo de ese formato y **Escucha** cambia el estado de escucha. Antes de confirmar se muestra cada disco y si cambiará o ya está actualizado. Puedes cancelar la revisión sin guardar.
 
 **Lo tengo** añade una copia sólo donde aún no exista ese formato; conserva las copias y sus detalles. **Lo quiero** omite deseos activos del mismo formato, incluidos los que apuntan a una edición. No completa deseos automáticamente ni asigna una edición. Para varias copias o detalles de una adquisición, utiliza la ficha del álbum.
 

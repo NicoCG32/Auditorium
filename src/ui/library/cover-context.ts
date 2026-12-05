@@ -1,7 +1,8 @@
 import { createContext, useContext } from 'react'
 import type { ReactNode } from 'react'
+import type { CoverLease } from '../../infrastructure/browser/cover-url-cache'
 export interface CoversContextValue {
-  load: (url: string) => Promise<string | undefined>
+  acquire: (url: string) => CoverLease | undefined
   revision: number
   complete: () => void
   busy: boolean

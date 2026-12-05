@@ -1,6 +1,88 @@
-import { fireEvent, render, screen } from '@testing-library/react'
-import { expect, test } from 'vitest'
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { expect, test, vi } from 'vitest'
 import { AlbumCover } from './AlbumCover'
+import { CoversContext } from './cover-context'
+import { fixtureId } from '../../domain/catalog/catalog.fixture'
+
+test('cambiar la portada libera el préstamo anterior e ignora su respuesta tardía', async () => {
+  const first = `https://coverartarchive.org/release-group/${fixtureId(1)}/front-500`
+  const second = `https://coverartarchive.org/release-group/${fixtureId(2)}/front-500`
+  let resolve!: (source: string) => void
+  const releaseOld = vi.fn()
+  const releaseCurrent = vi.fn()
+  const acquire = vi
+    .fn()
+    .mockReturnValueOnce({
+      source: new Promise<string>((done) => {
+        resolve = done
+      }),
+      release: releaseOld,
+    })
+    .mockReturnValueOnce({
+      source: Promise.resolve('blob:current'),
+      release: releaseCurrent,
+    })
+  const view = (url: string) => (
+    <CoversContext
+      value={{
+        acquire,
+        revision: 0,
+        busy: false,
+        activity: null,
+        complete: vi.fn(),
+      }}
+    >
+      <AlbumCover title="Portada de prueba" url={url} />
+    </CoversContext>
+  )
+  const { rerender, unmount } = render(view(first))
+  rerender(view(second))
+  expect(await screen.findByRole('img')).toHaveAttribute('src', 'blob:current')
+  await act(async () => {
+    resolve('blob:old')
+    await Promise.resolve()
+  })
+  expect(screen.getByRole('img')).toHaveAttribute('src', 'blob:current')
+  expect(releaseOld).toHaveBeenCalledTimes(1)
+  unmount()
+  expect(releaseCurrent).toHaveBeenCalledTimes(1)
+})
+
+test('renovar una portada local libera la imagen anterior y muestra su nueva versión', async () => {
+  const url = `https://coverartarchive.org/release-group/${fixtureId(1)}/front-500`
+  const releaseOld = vi.fn()
+  const releaseNew = vi.fn()
+  const acquire = vi
+    .fn()
+    .mockReturnValueOnce({
+      source: Promise.resolve('blob:old'),
+      release: releaseOld,
+    })
+    .mockReturnValueOnce({
+      source: Promise.resolve('blob:new'),
+      release: releaseNew,
+    })
+  const view = (revision: number) => (
+    <CoversContext
+      value={{
+        acquire,
+        revision,
+        busy: false,
+        activity: null,
+        complete: vi.fn(),
+      }}
+    >
+      <AlbumCover title="Portada renovada" url={url} />
+    </CoversContext>
+  )
+  const { rerender, unmount } = render(view(0))
+  expect(await screen.findByRole('img')).toHaveAttribute('src', 'blob:old')
+  rerender(view(1))
+  expect(await screen.findByRole('img')).toHaveAttribute('src', 'blob:new')
+  expect(releaseOld).toHaveBeenCalledTimes(1)
+  unmount()
+  expect(releaseNew).toHaveBeenCalledTimes(1)
+})
 
 test('sin portada muestra representación local sin solicitar una imagen', () => {
   render(<AlbumCover title="Eclipse ficticio" />)

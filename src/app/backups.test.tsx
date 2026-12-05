@@ -1,4 +1,4 @@
-import { openSettings } from '../test/library-navigation'
+import { waitForScreen, openSettings } from '../test/library-navigation'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
@@ -54,6 +54,7 @@ async function open(repository: IndexedDbRepository) {
   )
   await openSettings()
   fireEvent.click(screen.getByRole('button', { name: 'Respaldos' }))
+  await waitForScreen()
 }
 function file(text = serializeBackup(makeBackup()), size?: number) {
   const value = new File([text], 'biblioteca-ficticia.json', {
