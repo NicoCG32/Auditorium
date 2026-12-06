@@ -3,6 +3,7 @@ import {
   openExperience,
   openAlbumEditorDetails,
   openSettingsSection,
+  waitForOfflineReady,
 } from './helpers/library-navigation'
 import { openSettings, openLibraryFilters } from './helpers/library-navigation'
 import AxeBuilder from '@axe-core/playwright'
@@ -12,8 +13,8 @@ import { parseBackupText, serializeBackup } from '../src/domain/backup'
 import { makeBackup } from '../src/domain/backup.fixture'
 import { fixtureId, ids } from '../src/domain/catalog/catalog.fixture'
 
-// These flows use isolated, fictitious libraries. Real service-worker offline
-// reloads remain covered by persistence.spec.ts and pwa.spec.ts.
+// Isolated editing flows block the worker; offline cases below enable it and
+// wait for the real precache so unvisited screens remain available without a network.
 test.use({ serviceWorkers: 'block' })
 
 const png = Buffer.from(
@@ -54,77 +55,85 @@ async function suggestionSeed(page: Page, repeatedCredit = false) {
   return backup
 }
 
-test('autocompleta bandas y géneros offline, edita el fragmento central y conserva identidad al recargar', async ({
-  page,
-  context,
-}) => {
-  await suggestionSeed(page)
-  await context.setOffline(true)
-  await page.getByRole('button', { name: 'Añadir álbum', exact: true }).click()
-  const artist = page.getByRole('combobox', { name: 'Artista', exact: true })
-  await artist.fill('ban')
-  await expect(
-    page
-      .getByRole('listbox', { name: 'Artistas del catálogo local' })
-      .getByRole('option'),
-  ).toHaveCount(2)
-  await artist.press('ArrowUp')
-  await artist.press('Enter')
-  await expect(artist).toHaveValue('Banda Delta')
-  await expect(
-    page.getByRole('heading', { name: 'Añadir álbum', exact: true }),
-  ).toBeVisible()
-  await page
-    .getByRole('textbox', { name: 'Título', exact: true })
-    .fill('Disco Con Sugerencias')
-  await page
-    .getByText('Detalles del álbum (opcionales)', { exact: true })
-    .click()
-  const genres = page.getByRole('combobox', {
-    name: 'Géneros (separados por comas)',
+test.describe('Sugerencias locales sin conexión', () => {
+  test.use({ serviceWorkers: 'allow' })
+  test('autocompleta bandas y géneros offline, edita el fragmento central y conserva identidad al recargar', async ({
+    page,
+    context,
+  }) => {
+    await suggestionSeed(page)
+    await waitForOfflineReady(page)
+    await context.setOffline(true)
+    await page
+      .getByRole('button', { name: 'Añadir álbum', exact: true })
+      .click()
+    const artist = page.getByRole('combobox', { name: 'Artista', exact: true })
+    await artist.fill('ban')
+    await expect(
+      page
+        .getByRole('listbox', { name: 'Artistas del catálogo local' })
+        .getByRole('option'),
+    ).toHaveCount(2)
+    await artist.press('ArrowUp')
+    await artist.press('Enter')
+    await expect(artist).toHaveValue('Banda Delta')
+    await expect(
+      page.getByRole('heading', { name: 'Añadir álbum', exact: true }),
+    ).toBeVisible()
+    await page
+      .getByRole('textbox', { name: 'Título', exact: true })
+      .fill('Disco Con Sugerencias')
+    await page
+      .getByText('Detalles del álbum (opcionales)', { exact: true })
+      .click()
+    const genres = page.getByRole('combobox', {
+      name: 'Géneros (separados por comas)',
+    })
+    await genres.fill('Rock, De, Power Metal')
+    await genres.press('Home')
+    for (let step = 0; step < 8; step++) await genres.press('ArrowRight')
+    await genres.press('ArrowDown')
+    await genres.press('Enter')
+    await expect(genres).toHaveValue('Rock, Death Metal, Power Metal')
+    await genres.fill('Death Metal, De')
+    await expect(genres).toHaveAttribute('aria-expanded', 'false')
+    await genres.fill('Death Metal, Po')
+    await genres.press('ArrowDown')
+    await genres.press('Escape')
+    await expect(genres).toHaveValue('Death Metal, Po')
+    await genres.press('ArrowDown')
+    await genres.press('Tab')
+    await expect(genres).toHaveValue('Death Metal, Po')
+    await genres.fill('Death Metal, Po')
+    await genres.press('End')
+    await genres.press('ArrowDown')
+    await expect(genres).toHaveAttribute('aria-activedescendant', /option/u)
+    await genres.press('Enter')
+    await expect(
+      page.getByRole('heading', { name: 'Añadir álbum', exact: true }),
+    ).toBeVisible()
+    await page
+      .getByRole('button', { name: 'Guardar álbum', exact: true })
+      .click()
+    await expect(
+      page.getByRole('heading', { name: 'Disco Con Sugerencias', exact: true }),
+    ).toBeVisible()
+    await context.setOffline(false)
+    await page.reload()
+    await expect(
+      page.getByRole('heading', { name: 'Disco Con Sugerencias', exact: true }),
+    ).toBeVisible()
+    const backup = await exportBackup(page)
+    const album = backup.data.catalog.albums.find(
+      (row) => row.title === 'Disco Con Sugerencias',
+    )!
+    expect(album.genres).toEqual(['Death Metal', 'Power Metal'])
+    expect(backup.data.catalog.artists).toHaveLength(2)
+    expect(
+      backup.data.catalog.albumArtists.find((row) => row.albumId === album.id)
+        ?.artistId,
+    ).toBe(fixtureId(15000))
   })
-  await genres.fill('Rock, De, Power Metal')
-  await genres.press('Home')
-  for (let step = 0; step < 8; step++) await genres.press('ArrowRight')
-  await genres.press('ArrowDown')
-  await genres.press('Enter')
-  await expect(genres).toHaveValue('Rock, Death Metal, Power Metal')
-  await genres.fill('Death Metal, De')
-  await expect(genres).toHaveAttribute('aria-expanded', 'false')
-  await genres.fill('Death Metal, Po')
-  await genres.press('ArrowDown')
-  await genres.press('Escape')
-  await expect(genres).toHaveValue('Death Metal, Po')
-  await genres.press('ArrowDown')
-  await genres.press('Tab')
-  await expect(genres).toHaveValue('Death Metal, Po')
-  await genres.fill('Death Metal, Po')
-  await genres.press('End')
-  await genres.press('ArrowDown')
-  await expect(genres).toHaveAttribute('aria-activedescendant', /option/u)
-  await genres.press('Enter')
-  await expect(
-    page.getByRole('heading', { name: 'Añadir álbum', exact: true }),
-  ).toBeVisible()
-  await page.getByRole('button', { name: 'Guardar álbum', exact: true }).click()
-  await expect(
-    page.getByRole('heading', { name: 'Disco Con Sugerencias', exact: true }),
-  ).toBeVisible()
-  await context.setOffline(false)
-  await page.reload()
-  await expect(
-    page.getByRole('heading', { name: 'Disco Con Sugerencias', exact: true }),
-  ).toBeVisible()
-  const backup = await exportBackup(page)
-  const album = backup.data.catalog.albums.find(
-    (row) => row.title === 'Disco Con Sugerencias',
-  )!
-  expect(album.genres).toEqual(['Death Metal', 'Power Metal'])
-  expect(backup.data.catalog.artists).toHaveLength(2)
-  expect(
-    backup.data.catalog.albumArtists.find((row) => row.albumId === album.id)
-      ?.artistId,
-  ).toBe(fixtureId(15000))
 })
 
 test('edición reutiliza otra banda sin duplicarla y cancelar no persiste sugerencias', async ({
@@ -676,77 +685,84 @@ test('géneros y países se combinan con búsqueda, orden y vistas sin cambiar l
   expect((await exportBackup(page)).data).toEqual(before.data)
 })
 
-test('PNG local se valida, carga automáticamente, persiste al recargar y restaura su respaldo3 sin conexión', async ({
-  page,
-  context,
-  browser,
-}) => {
-  await seed(page)
-  await editor(page)
-  const input = page.getByLabel('Archivo de portada (JPG o PNG)', {
-    exact: true,
-  })
-  await input.setInputFiles({
-    name: 'portada-grande-ficticia.png',
-    mimeType: 'image/png',
-    buffer: Buffer.alloc(2 * 1024 * 1024 + 1),
-  })
-  await expect(
-    page.getByText('La portada puede ocupar como máximo 2 MiB.', {
+test.describe('Portada local sin conexión', () => {
+  test.use({ serviceWorkers: 'allow' })
+  test('PNG local se valida, carga automáticamente, persiste al recargar y restaura su respaldo3 sin conexión', async ({
+    page,
+    context,
+    browser,
+  }) => {
+    await seed(page)
+    await editor(page)
+    const input = page.getByLabel('Archivo de portada (JPG o PNG)', {
       exact: true,
-    }),
-  ).toBeVisible()
-  await input.setInputFiles({
-    name: 'portada-ficticia.png',
-    mimeType: 'image/png',
-    buffer: png,
-  })
-  await expect(
-    page.getByRole('img', { name: 'Portada de vista previa' }),
-  ).toBeVisible()
-  await save(page)
-  const cover = page.getByRole('img', {
-    name: 'Portada de Eclipse',
-    exact: true,
-  })
-  await expect(cover).toBeVisible()
-  await expect(cover).toHaveAttribute(
-    'src',
-    `data:image/png;base64,${png.toString('base64')}`,
-  )
-  await expect(
-    page.getByRole('button', { name: 'Mostrar portada' }),
-  ).toHaveCount(0)
-  await page.reload()
-  await expect(
-    page.getByRole('heading', { name: 'Eclipse', exact: true }),
-  ).toBeVisible()
-  await expect(cover).toBeVisible()
-  await context.setOffline(true)
-  const backup = await exportBackup(page)
-  expect(backup.schemaVersion).toBe(9)
-  expect(
-    backup.data.catalog.albums.find((album) => album.id === ids.album)
-      ?.coverImage,
-  ).toBe(`data:image/png;base64,${png.toString('base64')}`)
-  const destination = await browser.newContext({
-    baseURL: new URL(page.url()).origin,
-    serviceWorkers: 'block',
-  })
-  try {
-    const restored = await destination.newPage()
-    await ready(restored)
-    await destination.setOffline(true)
-    await restore(restored, serializeBackup(backup))
-    await restored.getByRole('button', { name: 'Eclipse', exact: true }).click()
+    })
+    await input.setInputFiles({
+      name: 'portada-grande-ficticia.png',
+      mimeType: 'image/png',
+      buffer: Buffer.alloc(2 * 1024 * 1024 + 1),
+    })
     await expect(
-      restored.getByRole('img', { name: 'Portada de Eclipse', exact: true }),
+      page.getByText('La portada puede ocupar como máximo 2 MiB.', {
+        exact: true,
+      }),
     ).toBeVisible()
-    expect((await exportBackup(restored)).data).toEqual(backup.data)
-  } finally {
-    await destination.close()
-    await context.setOffline(false)
-  }
+    await input.setInputFiles({
+      name: 'portada-ficticia.png',
+      mimeType: 'image/png',
+      buffer: png,
+    })
+    await expect(
+      page.getByRole('img', { name: 'Portada de vista previa' }),
+    ).toBeVisible()
+    await save(page)
+    const cover = page.getByRole('img', {
+      name: 'Portada de Eclipse',
+      exact: true,
+    })
+    await expect(cover).toBeVisible()
+    await expect(cover).toHaveAttribute(
+      'src',
+      `data:image/png;base64,${png.toString('base64')}`,
+    )
+    await expect(
+      page.getByRole('button', { name: 'Mostrar portada' }),
+    ).toHaveCount(0)
+    await page.reload()
+    await expect(
+      page.getByRole('heading', { name: 'Eclipse', exact: true }),
+    ).toBeVisible()
+    await expect(cover).toBeVisible()
+    await waitForOfflineReady(page)
+    await context.setOffline(true)
+    const backup = await exportBackup(page)
+    expect(backup.schemaVersion).toBe(9)
+    expect(
+      backup.data.catalog.albums.find((album) => album.id === ids.album)
+        ?.coverImage,
+    ).toBe(`data:image/png;base64,${png.toString('base64')}`)
+    const destination = await browser.newContext({
+      baseURL: new URL(page.url()).origin,
+      serviceWorkers: 'allow',
+    })
+    try {
+      const restored = await destination.newPage()
+      await ready(restored)
+      await waitForOfflineReady(restored)
+      await destination.setOffline(true)
+      await restore(restored, serializeBackup(backup))
+      await restored
+        .getByRole('button', { name: 'Eclipse', exact: true })
+        .click()
+      await expect(
+        restored.getByRole('img', { name: 'Portada de Eclipse', exact: true }),
+      ).toBeVisible()
+      expect((await exportBackup(restored)).data).toEqual(backup.data)
+    } finally {
+      await destination.close()
+      await context.setOffline(false)
+    }
+  })
 })
 
 test('edición y nuevos filtros son accesibles a360px en los dos temas', async ({

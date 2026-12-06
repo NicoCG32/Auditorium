@@ -449,7 +449,14 @@ test('fallo del catÃ¡logo conserva el formulario y permite registrar sin conexiÃ
   context,
 }) => {
   await page.route(wikidataRoute, (route) => route.abort('failed'))
-  await ready(page)
+  await seed(page)
+  // Network mocks require a blocked worker. Visit the summary while online;
+  // real offline precaching of unvisited screens is covered by the PWA flows.
+  await page.getByRole('button', { name: 'Eclipse', exact: true }).click()
+  await expect(
+    page.getByRole('heading', { name: 'Eclipse', exact: true }),
+  ).toBeVisible()
+  await page.getByRole('button', { name: 'Mi colecciÃ³n', exact: true }).click()
   await addForm(page)
   const reference = page.getByText('Buscar referencia en Wikidata (opcional)', {
     exact: true,
@@ -491,6 +498,16 @@ test('fallo del catÃ¡logo conserva el formulario y permite registrar sin conexiÃ
     page.getByRole('heading', { name: albumTitle, exact: true }),
   ).toBeVisible()
   await expect(page.getByRole('link', { name: /Wikidata/u })).toHaveCount(0)
+  const saved = parseBackupText(await exportText(page))
+  expect(saved.data.catalog.albums).toHaveLength(
+    makeBackup().data.catalog.albums.length + 1,
+  )
+  expect(saved.data.catalog.albums.map((album) => album.title)).toEqual(
+    expect.arrayContaining([
+      ...makeBackup().data.catalog.albums.map((album) => album.title),
+      albumTitle,
+    ]),
+  )
   await context.setOffline(false)
 })
 
