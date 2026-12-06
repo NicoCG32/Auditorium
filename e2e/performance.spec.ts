@@ -32,6 +32,12 @@ async function seed(page: Page, count: number, prepareOffline = true) {
 async function exported(page: Page) {
   await openSettings(page)
   await page.getByRole('button', { name: 'Respaldos', exact: true }).click()
+  await expect(
+    page.getByRole('heading', {
+      name: 'Respaldos de tu biblioteca',
+      exact: true,
+    }),
+  ).toBeFocused()
   const download = page.waitForEvent('download')
   await page
     .getByRole('button', {
@@ -203,7 +209,10 @@ test.describe('Espera de pantallas', () => {
     context,
   }) => {
     await seed(page, 3, false)
-    await page.route('**/assets/BackupPanel-*.js', (route) =>
+    // The import form has already loaded BackupPanel. Fail a first visit instead
+    // of relying on reload to discard WebKit's successfully loaded module.
+    const chunk = '**/assets/ArtistsDirectory-*.js'
+    await page.route(chunk, (route) =>
       route.fulfill({
         status: 503,
         contentType: 'application/javascript',
@@ -211,16 +220,18 @@ test.describe('Espera de pantallas', () => {
         body: '',
       }),
     )
-    await page.reload()
-    await openSettings(page)
-    await page.getByRole('button', { name: 'Respaldos', exact: true }).click()
+    const rejected = page.waitForResponse((response) =>
+      /\/ArtistsDirectory-[^/]+\.js$/u.test(response.url()),
+    )
+    await page.getByRole('button', { name: 'Artistas', exact: true }).click()
+    expect((await rejected).status()).toBe(503)
     await expect(
       page.getByRole('heading', { name: 'No pudimos abrir esta pantalla' }),
     ).toBeVisible()
     await expect(
       page.getByRole('button', { name: 'Mi colección', exact: true }),
     ).toBeEnabled()
-    await page.unroute('**/assets/BackupPanel-*.js')
+    await page.unroute(chunk)
     if (test.info().project.name === 'webkit') {
       // This engine retains failed imports across reloads in the same tab.
       // Verify both continuing to another section and reopening the app.
@@ -234,8 +245,10 @@ test.describe('Espera de pantallas', () => {
       await expect(page.locator('.album-card')).toHaveCount(3)
       const reopened = await context.newPage()
       await reopened.goto(failedUrl)
-      await expect(reopened).toHaveURL(/\/opciones\/respaldos$/)
-      await expect(reopened.locator('#backup-file')).toBeAttached()
+      await expect(reopened).toHaveURL(/\/artistas$/)
+      await expect(
+        reopened.getByRole('searchbox', { name: 'Buscar en tus artistas' }),
+      ).toBeVisible()
       await reopened
         .getByRole('button', { name: 'Mi colección', exact: true })
         .click()
@@ -246,8 +259,10 @@ test.describe('Espera de pantallas', () => {
     await page
       .getByRole('button', { name: 'Volver a intentar', exact: true })
       .click()
-    await expect(page).toHaveURL(/\/opciones\/respaldos$/)
-    await expect(page.locator('#backup-file')).toBeAttached()
+    await expect(page).toHaveURL(/\/artistas$/)
+    await expect(
+      page.getByRole('searchbox', { name: 'Buscar en tus artistas' }),
+    ).toBeVisible()
     await page
       .getByRole('button', { name: 'Mi colección', exact: true })
       .click()
