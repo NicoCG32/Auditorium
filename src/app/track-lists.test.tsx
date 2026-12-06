@@ -1,4 +1,8 @@
-import { openAlbumArea, openExperience } from '../test/library-navigation'
+import {
+  waitForScreen,
+  openAlbumArea,
+  openExperience,
+} from '../test/library-navigation'
 import {
   fireEvent,
   render,
@@ -58,6 +62,7 @@ async function open() {
   }))
   render(<App repository={repository} />)
   fireEvent.click(await screen.findByRole('button', { name: 'Eclipse' }))
+  await waitForScreen()
   openAlbumArea('tracks')
   openExperience()
   return repository

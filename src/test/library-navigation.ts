@@ -48,4 +48,15 @@ export async function openSettings() {
   const button = screen.getByRole('button', { name: 'Ajustes' })
   await waitFor(() => expect(button).toBeEnabled())
   fireEvent.click(button)
+  await waitForScreen()
+}
+
+export async function waitForScreen() {
+  await waitFor(
+    () =>
+      expect(
+        screen.queryByText('Abriendo esta sección…', { exact: true }),
+      ).not.toBeInTheDocument(),
+    { timeout: 5000 },
+  )
 }

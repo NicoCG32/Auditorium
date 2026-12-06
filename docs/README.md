@@ -27,6 +27,7 @@
 - [**Dominio y relaciones**](tecnica/02-dominio.md): álbum, edición, pista, catálogo, escucha y ejemplar; modelo lógico.
 - [**Persistencia**](tecnica/03-datos-y-persistencia.md): 19 almacenes IndexedDB DB14, snapshot JSON9, ZIP3 con diseño, portadas y audio y cuenta Supabase opcional.
 - [**Flujos y estados**](tecnica/04-flujos-y-estados.md): registro, valoración, retirada, deseos, respaldos, conflictos y sincronización.
+- [**Rendimiento y espera**](RENDIMIENTO.md): carga de pantallas, colecciones grandes, portadas y presupuestos de recursos.
 - [**Integraciones y seguridad**](tecnica/05-integraciones-y-seguridad.md): Wikidata, Gemini/Groq, reproducción externa, claves de sesión y RLS.
 
 <details>

@@ -1,4 +1,5 @@
 import {
+  waitForScreen,
   openAlbumArea,
   openExperience,
   openSettings,
@@ -79,6 +80,7 @@ async function setup(onlyOne = false) {
 async function open(repository: IndexedDbRepository) {
   render(<App repository={repository} />)
   fireEvent.click(await screen.findByRole('button', { name: 'Eclipse' }))
+  await waitForScreen()
   openAlbumArea('tracks')
   openAlbumArea('collection')
   openAlbumArea('actions')
@@ -96,6 +98,7 @@ function confirm() {
 async function removedView() {
   await openSettings()
   fireEvent.click(screen.getByRole('button', { name: 'Retirados' }))
+  await waitForScreen()
 }
 async function finished() {
   await waitFor(() =>

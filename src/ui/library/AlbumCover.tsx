@@ -21,24 +21,27 @@ export function AlbumCover({
     source: string | undefined
     revision: number
   }>()
-  const load = coverSourceSchema.safeParse(url).success
-    ? local?.load
+  const acquire = coverSourceSchema.safeParse(url).success
+    ? local?.acquire
     : undefined
   const revision = local?.revision ?? 0
   useEffect(() => {
-    if (image || !url || !load) return
+    if (image || !url || !acquire) return
+    const lease = acquire(url)
+    if (!lease) return
     let active = true
-    void load(url).then((source) => {
+    void lease.source.then((source) => {
       if (active) setCached({ url, source, revision })
     })
     return () => {
       active = false
+      lease.release()
     }
-  }, [url, image, load, revision])
+  }, [url, image, acquire, revision])
   const waiting =
     !image &&
     url &&
-    load &&
+    acquire &&
     (cached?.url !== url || cached?.revision !== revision)
   const source =
     image ||

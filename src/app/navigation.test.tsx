@@ -1,4 +1,5 @@
 import {
+  waitForScreen,
   openAlbumArea,
   openExperience,
   openSettings,
@@ -72,6 +73,7 @@ test('destinos musicales visibles y un único lugar para personalización, cuent
   expect(screen.getByRole('button', { name: 'Cuenta' })).toBeVisible()
   expect(screen.getByRole('button', { name: 'Aplicación' })).toBeVisible()
   fireEvent.click(screen.getByRole('button', { name: 'Respaldos' }))
+  await waitForScreen()
   expect(location.hash).toBe('#/opciones/respaldos')
   expect(await repository.readSnapshot()).toEqual(before)
 })
@@ -102,6 +104,7 @@ test('artistas muestra sólo álbumes activos y conserva búsqueda y foco al vol
   await open()
   const before = await repository.readSnapshot()
   fireEvent.click(screen.getByRole('button', { name: 'Artistas' }))
+  await waitForScreen()
   const directory = screen.getByRole('region', {
     name: 'Artistas de tu colección',
   })
@@ -116,7 +119,10 @@ test('artistas muestra sólo álbumes activos y conserva búsqueda y foco al vol
   expect(
     screen.getByRole('heading', { level: 1, name: 'Umbral Eléctrico' }),
   ).toBeVisible()
-  fireEvent.click(screen.getByRole('button', { name: 'Volver a artistas' }))
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Volver a artistas' }),
+  )
+  await waitForScreen()
   expect(
     screen.getByRole('searchbox', { name: 'Buscar en tus artistas' }),
   ).toHaveValue('umbral electrico')
@@ -133,6 +139,7 @@ test('Buscar abre directamente el catálogo y las sugerencias locales funcionan 
     .spyOn(globalThis, 'fetch')
     .mockRejectedValue(new Error('Petición no esperada en esta prueba'))
   fireEvent.click(screen.getByRole('button', { name: 'Buscar' }))
+  await waitForScreen()
   expect(
     screen.getByRole('heading', { level: 1, name: 'Buscar música' }),
   ).toBeVisible()
@@ -140,6 +147,7 @@ test('Buscar abre directamente el catálogo y las sugerencias locales funcionan 
     screen.queryByRole('button', { name: 'Guardar álbum' }),
   ).not.toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: 'Sugerencias' }))
+  await waitForScreen()
   expect(
     screen.getByRole('button', { name: 'Ver álbum Eclipse' }),
   ).toBeVisible()
@@ -170,6 +178,8 @@ test('menú principal ordenado, rutas y contexto propio de calificaciones', asyn
   ).toEqual(['Buscar', 'Mi colección', 'Deseos', 'Sugerencias', 'Ajustes'])
 
   fireEvent.click(screen.getByRole('button', { name: 'Calificaciones' }))
+
+  await waitForScreen()
   expect(location.hash).toBe('#/calificaciones')
   fireEvent.click(screen.getByRole('button', { name: 'Calificados' }))
   fireEvent.change(
@@ -198,6 +208,8 @@ test('editar → Recomendaciones no pierde título, cancelación devuelve el foc
   change('Título', 'Borrador de prueba')
 
   fireEvent.click(screen.getByRole('button', { name: 'Sugerencias' }))
+
+  await waitForScreen()
   expect(
     screen.getByRole('dialog', { name: 'Cambios sin guardar' }),
   ).toBeVisible()
@@ -208,6 +220,8 @@ test('editar → Recomendaciones no pierde título, cancelación devuelve el foc
   expect(await repository.readSnapshot()).toEqual(before)
 
   fireEvent.click(screen.getByRole('button', { name: 'Sugerencias' }))
+
+  await waitForScreen()
   fireEvent.click(screen.getByRole('button', { name: 'Descartar cambios' }))
   expect(location.hash).toBe('#/opciones/recomendaciones')
   expect(await repository.readSnapshot()).toEqual(before)
@@ -219,6 +233,8 @@ test('guardar y salir confirma datos una vez y abre el destino solicitado', asyn
   change('Título', 'Eclipse Corregido Para Navegar')
 
   fireEvent.click(screen.getByRole('button', { name: 'Ejemplares' }))
+
+  await waitForScreen()
   fireEvent.click(screen.getByRole('button', { name: 'Guardar y salir' }))
   await waitFor(() => expect(location.hash).toBe('#/coleccion'))
   expect(writes).toHaveBeenCalledOnce()
@@ -243,6 +259,7 @@ test('guardar y salir con datos inválidos conserva editor y ruta', async () => 
 test('alta confirmada con lectura fallida conserva editor y sólo reintenta lectura', async () => {
   await open()
   fireEvent.click(screen.getByRole('button', { name: 'Añadir álbum' }))
+  await waitForScreen()
   change('Artista', 'Círculo Norte ficticio')
   change('Título', 'Umbral De Prueba')
   const writes = vi.spyOn(repository, 'mutate')
@@ -288,6 +305,8 @@ test('Mi colección separa medios sin cambiar adquisiciones ni deseos', async ()
   await open()
 
   fireEvent.click(screen.getByRole('button', { name: 'Ejemplares' }))
+
+  await waitForScreen()
   const medium = screen.getByRole('combobox', { name: 'Medio de la colección' })
   fireEvent.change(medium, { target: { value: 'purchased_digital' } })
   expect(screen.getByText(/^No hay adquisiciones que coincidan/)).toBeVisible()
@@ -318,6 +337,8 @@ test('cancelar un ejemplar no descarta la experiencia pendiente del mismo álbum
   )
 
   fireEvent.click(screen.getByRole('button', { name: 'Sugerencias' }))
+
+  await waitForScreen()
   expect(dialog).toHaveTextContent('Mi experiencia')
   expect(dialog).not.toHaveTextContent('Nueva adquisición')
   fireEvent.click(

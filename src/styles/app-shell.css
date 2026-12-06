@@ -527,3 +527,22 @@
     background: transparent;
   }
 }
+.screen-loading {
+  padding: 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  color: var(--muted);
+}
+.screen-loading-lines {
+  display: grid;
+  gap: 0.75rem;
+  margin-block-start: 1.5rem;
+}
+.screen-loading-lines span {
+  height: 1rem;
+  border-radius: 0.25rem;
+  background: var(--surface-raised);
+}
+.screen-loading-lines span:last-child {
+  width: 60%;
+}

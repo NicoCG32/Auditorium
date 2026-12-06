@@ -1,4 +1,4 @@
-import { openSettings } from '../test/library-navigation'
+import { waitForScreen, openSettings } from '../test/library-navigation'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
@@ -57,8 +57,9 @@ async function ready() {
   )
 }
 
-function openRecommendations() {
+async function openRecommendations() {
   fireEvent.click(screen.getByRole('button', { name: 'Sugerencias' }))
+  await waitForScreen()
   fireEvent.click(
     screen.getByText('Sugerencias con un servicio externo', {
       selector: 'summary',
@@ -81,7 +82,7 @@ test('la clave de sesión permanece al cerrar el panel, visitar respaldos y abri
   const storage = vi.spyOn(Storage.prototype, 'setItem')
   render(<App repository={repository} />)
   await ready()
-  openRecommendations()
+  await openRecommendations()
   enterKey()
   fireEvent.click(
     screen.getByRole('checkbox', { name: /Acepto enviar estos datos/u }),
@@ -89,7 +90,7 @@ test('la clave de sesión permanece al cerrar el panel, visitar respaldos y abri
   fireEvent.click(
     screen.getByRole('button', { name: 'Volver a la biblioteca' }),
   )
-  openRecommendations()
+  await openRecommendations()
   expect(screen.getByLabelText('Clave API de Groq')).toHaveValue(fictitiousKey)
   expect(
     screen.getByRole('checkbox', { name: /Acepto enviar estos datos/u }),
@@ -97,20 +98,22 @@ test('la clave de sesión permanece al cerrar el panel, visitar respaldos y abri
 
   await openSettings()
   fireEvent.click(screen.getByRole('button', { name: 'Respaldos' }))
+  await waitForScreen()
   expect(
     screen.getByRole('heading', { name: 'Respaldos de tu biblioteca' }),
   ).toBeVisible()
-  openRecommendations()
+  await openRecommendations()
   expect(screen.getByLabelText('Clave API de Groq')).toHaveValue(fictitiousKey)
 
   fireEvent.click(
     screen.getByRole('button', { name: 'Volver a la biblioteca' }),
   )
   fireEvent.click(screen.getByRole('button', { name: 'Eclipse' }))
+  await waitForScreen()
   expect(
     screen.getByRole('button', { name: 'Recalificar álbum' }),
   ).toBeVisible()
-  openRecommendations()
+  await openRecommendations()
   expect(screen.getByLabelText('Clave API de Groq')).toHaveValue(fictitiousKey)
   expect(request).not.toHaveBeenCalled()
   expect(await repository.readSnapshot()).toEqual(before)
@@ -133,7 +136,7 @@ test('una apertura nueva conserva la biblioteca e identidad pero olvida clave y 
     .mockRejectedValue(new Error('Solicitud ficticia inesperada'))
   const view = render(<App repository={repository} />)
   await ready()
-  openRecommendations()
+  await openRecommendations()
   fireEvent.change(screen.getByRole('combobox', { name: 'Proveedor' }), {
     target: { value: 'gemini' },
   })
@@ -146,7 +149,7 @@ test('una apertura nueva conserva la biblioteca e identidad pero olvida clave y 
   const reloadedRepository = connect()
   render(<App repository={reloadedRepository} />)
   await ready()
-  openRecommendations()
+  await openRecommendations()
   expect(screen.getByRole('combobox', { name: 'Proveedor' })).toHaveValue(
     'groq',
   )
@@ -165,7 +168,7 @@ test('cambiar proveedor y olvidar clave borran el estado del padre y no lo recup
     .mockRejectedValue(new Error('Solicitud ficticia inesperada'))
   render(<App repository={repository} />)
   await ready()
-  openRecommendations()
+  await openRecommendations()
   enterKey()
   fireEvent.change(screen.getByRole('combobox', { name: 'Proveedor' }), {
     target: { value: 'gemini' },
@@ -176,7 +179,8 @@ test('cambiar proveedor y olvidar clave borran el estado del padre y no lo recup
   expect(screen.getByLabelText('Clave API de Gemini')).toHaveValue('')
   await openSettings()
   fireEvent.click(screen.getByRole('button', { name: 'Respaldos' }))
-  openRecommendations()
+  await waitForScreen()
+  await openRecommendations()
   expect(screen.getByRole('combobox', { name: 'Proveedor' })).toHaveValue(
     'gemini',
   )
@@ -205,7 +209,7 @@ test('generar abre un álbum existente sin mutar datos y el respaldo excluye cla
   const storage = vi.spyOn(Storage.prototype, 'setItem')
   render(<App repository={repository} />)
   await ready()
-  openRecommendations()
+  await openRecommendations()
   enterKey()
   expect(request).not.toHaveBeenCalled()
   expect(
@@ -249,7 +253,7 @@ test('generar abre un álbum existente sin mutar datos y el respaldo excluye cla
     screen.getByRole('button', { name: 'Recalificar álbum' }),
   ).toBeVisible()
   expect(await repository.readSnapshot()).toEqual(before)
-  openRecommendations()
+  await openRecommendations()
   expect(screen.getByLabelText('Clave API de Groq')).toHaveValue(fictitiousKey)
   expect(
     screen.queryByRole('list', { name: 'Orden recomendado' }),

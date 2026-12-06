@@ -1,5 +1,12 @@
 # Changelog
 
+## Web — 2026-12-05
+
+- Pantallas secundarias cargadas al abrirlas, con espera accesible y recuperación de errores. El marco de navegación sigue disponible; formularios, historial y foco se conservan.
+- Colecciones en páginas de 60 tarjetas, búsqueda sobre todos los álbumes y regreso a la misma página. La selección de resultados incluye todas las páginas y lo explica antes de actuar.
+- Valoraciones por género indexadas, consultas memorizadas y búsqueda diferida. Las portadas locales comparten lecturas y liberan imágenes sin uso; la caché inactiva tiene un límite de 16 imágenes y 2 MiB.
+- Pruebas de colecciones grandes, descarga de pantallas, límites de recursos y recuperación. Sin cambios de DB14/JSON9/ZIP3, sincronización, reproducción ni archivos de la release 1.1.0.
+
 ## Web — 2026-12-02
 
 - Ajustes usa una misma presentación de página para Personalización, Cuenta, Respaldos, Retirados y Aplicación. Se conservan rutas, historial, contexto musical y protección de formularios sin guardar.
