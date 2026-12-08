@@ -16,8 +16,9 @@ $taskExe=Join-Path $taskInstall 'auditorium-desktop.exe'
 $taskQueue=Join-Path $taskDirectory 'dialogs.json'
 $taskProcess=$null
 $taskServer=$null
+$taskLaunchCount=0
 $taskPrevious=@{}
-foreach($taskVariable in @('TAURI_SIGNING_PRIVATE_KEY','TAURI_SIGNING_PRIVATE_KEY_PASSWORD','WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS','WEBVIEW2_USER_DATA_FOLDER','AUDITORIUM_QA_DIALOGS','AUDITORIUM_QA_DIRECTORY','CARGO_BUILD_JOBS')) {$taskPrevious[$taskVariable]=[Environment]::GetEnvironmentVariable($taskVariable,'Process')}
+foreach($taskVariable in @('TAURI_SIGNING_PRIVATE_KEY','TAURI_SIGNING_PRIVATE_KEY_PASSWORD','WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS','WEBVIEW2_USER_DATA_FOLDER','AUDITORIUM_QA_PROFILE','AUDITORIUM_QA_DIALOGS','AUDITORIUM_QA_DIRECTORY','CARGO_BUILD_JOBS')) {$taskPrevious[$taskVariable]=[Environment]::GetEnvironmentVariable($taskVariable,'Process')}
 function Invoke-Checked([string]$command,[string[]]$arguments,[string]$log) {
     & $command @arguments *> $log
     if($LASTEXITCODE -ne 0) {Get-Content -LiteralPath $log -Tail 35;throw ('Falló la comprobación: '+[IO.Path]::GetFileName($log))}
@@ -35,12 +36,18 @@ function Wait-WebView {
         } catch { }
         Start-Sleep -Milliseconds 250
     }
-    throw 'No se abrió el WebView2 de QA.'
+    $taskProcess.Refresh()
+    if($taskProcess.HasExited) {Write-Output ('El proceso QA terminó con código '+$taskProcess.ExitCode)}
+    else {Write-Output ('El proceso QA sigue activo sin publicar su puerto de pruebas. PID '+$taskProcess.Id)}
+    Get-Content -LiteralPath (Join-Path $taskLogs ('app-'+$script:taskLaunchCount+'-stderr.log')) -Tail 20
+    throw 'No se abrió el puerto de pruebas del WebView2 de QA.'
 }
 function Start-QA([string]$profile) {
     New-Item -ItemType Directory -Path $profile -Force|Out-Null
     $env:WEBVIEW2_USER_DATA_FOLDER=$profile
-    $script:taskProcess=Start-Process -FilePath $taskExe -PassThru -WindowStyle Hidden
+    $env:AUDITORIUM_QA_PROFILE=$profile
+    $script:taskLaunchCount++
+    $script:taskProcess=Start-Process -FilePath $taskExe -PassThru -WindowStyle Hidden -RedirectStandardOutput (Join-Path $taskLogs ('app-'+$script:taskLaunchCount+'-stdout.log')) -RedirectStandardError (Join-Path $taskLogs ('app-'+$script:taskLaunchCount+'-stderr.log'))
     @{pid=$script:taskProcess.Id;exe=$taskExe;profile=$profile;port=5351;dialogs=$taskQueue}|ConvertTo-Json|Set-Content (Join-Path $taskDirectory 'process.json')
     Wait-WebView
 }

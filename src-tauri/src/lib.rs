@@ -77,9 +77,29 @@ pub fn run() {
             let profile = data.join("webview");
             std::fs::create_dir_all(&profile)?;
             app.manage(desktop::DesktopState::new(data)?);
-            tauri::WebviewWindowBuilder::from_config(app, &app.config().app.windows[0])?
-                .data_directory(profile)
-                .build()?;
+            let window =
+                tauri::WebviewWindowBuilder::from_config(app, &app.config().app.windows[0])?
+                    .data_directory(profile);
+            // Elevated CI hosts ignore WEBVIEW2_* overrides. Pass QA settings through
+            // the supported API, without changing machine policy or public builds.
+            #[cfg(feature = "test-support")]
+            let window = if app.config().identifier.contains(".qa.") {
+                let window = if let Ok(path) = std::env::var("AUDITORIUM_QA_PROFILE") {
+                    let path = std::path::PathBuf::from(path);
+                    if !path.is_absolute() {
+                        return Err("La carpeta de pruebas debe ser absoluta.".into());
+                    }
+                    window.data_directory(path)
+                } else {
+                    window
+                };
+                window.additional_browser_args(
+                    "--remote-debugging-port=5351 --remote-debugging-address=127.0.0.1",
+                )
+            } else {
+                window
+            };
+            window.build()?;
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![

@@ -65,6 +65,8 @@ La clave privada nunca se guarda en el repositorio ni se incluye en los artefact
 
 Las pruebas nativas usan un identificador `.qa.`, datos ficticios y un perfil propio. `test-support` permite sustituir las selecciones de archivos y simular una interrupción antes de registrar una restauración; no se compila en el instalador público. El servidor de actualización de pruebas escucha sólo en `127.0.0.1` y usa otra clave. Los recorridos de `native-tests` comprueban disco, reproducción, respaldos y conservación entre versiones instaladas.
 
+En esos builds, el perfil y el puerto local de automatización se pasan mediante la API de WebView2. Los procesos elevados de CI pueden ignorar las variables `WEBVIEW2_*`, como explica [Microsoft](https://github.com/MicrosoftEdge/WebView2Feedback/issues/5645). El instalador público no incluye esa configuración de pruebas.
+
 El workflow **Publicar beta de Windows** se ejecuta manualmente desde `main` y exige verificaciones de Calidad y Windows aprobadas para ese mismo commit. Usa el secreto `WINDOWS_UPDATER_PRIVATE_KEY` y las mismas variables públicas del servicio que Pages. Compila sin `test-support`, comprueba firma, versión y SHA-256, verifica los adjuntos descargados del borrador y publica primero la entrega `desktop-v…`; después actualiza `windows-beta/latest.json`. No reemplaza entregas existentes. Si la publicación del canal falla después de crear la entrega, se conserva el instalador: se verifica y se vuelve a cargar únicamente su `latest.json` en `windows-beta`.
 
 ## Siguiente entrega: Android
