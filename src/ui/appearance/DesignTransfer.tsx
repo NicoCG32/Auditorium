@@ -5,7 +5,7 @@ import {
   serializePersonalDesign,
   type PersonalDesign,
 } from '../../domain/personal-design'
-import { downloadBackup } from '../../infrastructure/browser/backup-download'
+import { useJsonSave } from '../../platform/use-json-save'
 import { verifyWallpaper } from '../../infrastructure/browser/wallpaper'
 import { usePersonalDesign } from './personal-design-context'
 import { DesignPreview } from './DesignPreview'
@@ -18,6 +18,7 @@ export function DesignTransfer({
   disabled: boolean
 }) {
   const { design, update } = usePersonalDesign()
+  const saveJson = useJsonSave()
   const [prepared, setPrepared] = useState<PersonalDesign | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -71,19 +72,26 @@ export function DesignTransfer({
           className="action-button"
           disabled={disabled || busy}
           onClick={() => {
-            try {
-              downloadBackup(
-                serializePersonalDesign(design),
-                new Date().toISOString(),
-                'auditorium-diseno',
-              )
-              setError('')
-              setMessage(
-                'Descarga del diseño iniciada. Guarda el archivo en tu equipo.',
-              )
-            } catch {
-              setError('No pudimos descargar el diseño. Vuelve a intentarlo.')
-            }
+            void (async () => {
+              setBusy(true)
+              try {
+                const saved = await saveJson(
+                  serializePersonalDesign(design),
+                  new Date().toISOString(),
+                  'auditorium-diseno',
+                )
+                setError('')
+                setMessage(
+                  saved
+                    ? 'Descarga del diseño iniciada. Guarda el archivo en tu equipo.'
+                    : 'Guardado cancelado.',
+                )
+              } catch {
+                setError('No pudimos descargar el diseño. Vuelve a intentarlo.')
+              } finally {
+                setBusy(false)
+              }
+            })()
           }}
         >
           Guardar diseño

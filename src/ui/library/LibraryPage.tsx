@@ -380,6 +380,7 @@ function LibraryContent({
               </section>
             ) : route.kind === 'settings' ? (
               <SettingsPage
+                repository={repository}
                 section={route.section}
                 onRefresh={refresh}
                 disabled={blocked}

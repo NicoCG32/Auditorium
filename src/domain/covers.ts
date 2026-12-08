@@ -72,6 +72,7 @@ export interface CoverLocalRepository extends BackupLocalRepository {
   readCoverFile(
     sourceUrl: string,
     identity: LocalIdentity,
+    albumId?: string,
   ): Promise<CoverFile | undefined>
   saveCover(
     file: CoverFile,

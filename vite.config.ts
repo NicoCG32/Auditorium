@@ -9,6 +9,20 @@ export default defineConfig(({ mode }) => {
 
   return {
     base,
+    server: {
+      ...(mode === 'desktop'
+        ? { host: '127.0.0.1', port: 5312, strictPort: true }
+        : {}),
+      watch: {
+        ignored: [
+          '**/.vitest/**',
+          '**/src-tauri/target/**',
+          '**/src-tauri/gen/**',
+          '**/dist-desktop/**',
+          '**/.pwa-test-builds/**',
+        ],
+      },
+    },
     plugins: [
       {
         name: 'musicbrainz-development-proxy',
@@ -22,6 +36,7 @@ export default defineConfig(({ mode }) => {
       react(),
       tailwindcss(),
       VitePWA({
+        disable: mode === 'desktop',
         registerType: 'prompt',
         injectRegister: false,
         includeAssets: [],
@@ -81,6 +96,7 @@ export default defineConfig(({ mode }) => {
       }),
     ],
     build: {
+      outDir: mode === 'desktop' ? 'dist-desktop' : 'dist',
       rolldownOptions: {
         output: {
           codeSplitting: {

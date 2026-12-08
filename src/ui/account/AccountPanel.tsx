@@ -1,13 +1,33 @@
-import { useRef, useState, useSyncExternalStore, type FormEvent } from 'react'
+import {
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type FormEvent,
+} from 'react'
 import type { CloudAccount } from '../../application/cloud-account'
 import { useDraftGuard } from '../navigation/draft-context'
-import { downloadBackup } from '../../infrastructure/browser/backup-download'
+import { useJsonSave } from '../../platform/use-json-save'
+import { useDesktop } from '../../platform/desktop-context'
 import { BACKUP_SCHEMA_VERSION, serializeBackup } from '../../domain/backup'
 import type { LocalSnapshot } from '../../domain/repositories/local-repository'
 
 export function AccountPanel({ account }: { account: CloudAccount }) {
+  const desktop = useDesktop(),
+    saveJson = useJsonSave()
   const state = useSyncExternalStore(account.subscribe, account.getSnapshot)
-  const [mode, setMode] = useState<'login' | 'register' | 'reset'>('login')
+  const [mode, setMode] = useState<'login' | 'register' | 'reset'>(() => {
+    if (desktop) return 'login'
+    const value = new URLSearchParams(window.location.search).get('cuenta')
+    return value === 'register' || value === 'reset' ? value : 'login'
+  })
+  useEffect(() => {
+    const url = new URL(window.location.href)
+    if (url.searchParams.has('cuenta')) {
+      url.searchParams.delete('cuenta')
+      window.history.replaceState(window.history.state, '', url.href)
+    }
+  }, [])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -81,8 +101,8 @@ export function AccountPanel({ account }: { account: CloudAccount }) {
           </p>
           <p className="mt-3 text-sm text-muted">
             Las portadas descargadas y el audio se guardan en este dispositivo.
-            Para conservarlos o trasladarlos, utiliza el respaldo completo ZIP
-            en Respaldos.
+            Para conservarlos o trasladarlos, utiliza el respaldo completo en
+            Respaldos.
           </p>
           {state.engine ? (
             <SyncControls
@@ -134,7 +154,11 @@ export function AccountPanel({ account }: { account: CloudAccount }) {
                         throw new Error(
                           'Todavía no hay copias de conflictos guardadas en este dispositivo.',
                         )
-                      exportCopy(recovery[copy], `resolucion-${copy}`)
+                      await exportCopy(
+                        recovery[copy],
+                        `resolucion-${copy}`,
+                        saveJson,
+                      )
                     }, 'Descarga de la copia anterior iniciada.')
                   }
                 >
@@ -174,6 +198,13 @@ export function AccountPanel({ account }: { account: CloudAccount }) {
               ? 'Guarda una contraseña nueva para volver a acceder a tu biblioteca.'
               : 'Accede a la misma biblioteca desde tus dispositivos. Tu biblioteca sin cuenta se conserva por separado.'}
           </p>
+          {desktop && !state.recovery && (
+            <p className="mt-3 text-sm text-muted">
+              La creación de cuentas y la recuperación de contraseñas se
+              completan en tu navegador. Después vuelve aquí para iniciar
+              sesión.
+            </p>
+          )}
           <form
             ref={form}
             onSubmit={submit}
@@ -238,6 +269,16 @@ export function AccountPanel({ account }: { account: CloudAccount }) {
                     key={next}
                     disabled={busy}
                     onClick={() => {
+                      if (desktop && next !== 'login') {
+                        void act(
+                          () =>
+                            desktop.openExternal(
+                              `https://nicocg32.github.io/Auditorium/?cuenta=${next}#/opciones/cuenta`,
+                            ),
+                          'Se abrió la cuenta en tu navegador. Cuando termines, vuelve aquí para entrar.',
+                        )
+                        return
+                      }
                       setMode(next)
                       setError('')
                       setNotice('')
@@ -274,9 +315,13 @@ export function AccountPanel({ account }: { account: CloudAccount }) {
   )
 }
 
-function exportCopy(snapshot: LocalSnapshot, name: string) {
+async function exportCopy(
+  snapshot: LocalSnapshot,
+  name: string,
+  saveJson: ReturnType<typeof useJsonSave>,
+) {
   const exportedAt = new Date().toISOString()
-  downloadBackup(
+  const saved = await saveJson(
     serializeBackup({
       format: 'auditorium-backup',
       schemaVersion: BACKUP_SCHEMA_VERSION,
@@ -285,6 +330,7 @@ function exportCopy(snapshot: LocalSnapshot, name: string) {
     }),
     `${name}-${exportedAt}`,
   )
+  if (!saved) throw new Error('Guardado cancelado.')
 }
 
 function SyncControls({
@@ -300,6 +346,7 @@ function SyncControls({
   resolution: 'local' | 'remote' | undefined
   onResolution: (value: 'local' | 'remote' | undefined) => void
 }) {
+  const saveJson = useJsonSave()
   const sync = useSyncExternalStore(engine.subscribe, engine.getSnapshot)
   return (
     <div className="mt-5">
@@ -316,9 +363,14 @@ function SyncControls({
               type="button"
               disabled={busy}
               onClick={() =>
-                exportCopy(
-                  sync.conflict!.frame.snapshot,
-                  'auditorium-conflicto-local.json',
+                void act(
+                  () =>
+                    exportCopy(
+                      sync.conflict!.frame.snapshot,
+                      'auditorium-conflicto-local.json',
+                      saveJson,
+                    ),
+                  'Copia local preparada. Comprueba el archivo en tu equipo.',
                 )
               }
             >
@@ -329,9 +381,14 @@ function SyncControls({
               type="button"
               disabled={busy}
               onClick={() =>
-                exportCopy(
-                  sync.conflict!.remote.snapshot,
-                  'auditorium-conflicto-remota.json',
+                void act(
+                  () =>
+                    exportCopy(
+                      sync.conflict!.remote.snapshot,
+                      'auditorium-conflicto-remota.json',
+                      saveJson,
+                    ),
+                  'Copia remota preparada. Comprueba el archivo en tu equipo.',
                 )
               }
             >

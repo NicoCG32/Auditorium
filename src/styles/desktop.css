@@ -1,0 +1,9 @@
+.native-media {
+  padding: 1.25rem;
+  border-top: 1px solid var(--border);
+}
+
+.native-media progress {
+  margin-top: 0.75rem;
+  accent-color: var(--primary);
+}

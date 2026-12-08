@@ -73,6 +73,9 @@ export class IndexedDbRepository
   private openingBlocked = false
   private closingRequested = false
   private listeners = new Set<() => void>()
+  get storageName() {
+    return this.database.name
+  }
   subscribeChanges = (listener: () => void) => {
     this.listeners.add(listener)
     return () => {
@@ -598,7 +601,11 @@ export class IndexedDbRepository
       ).filter((row) => files.has(JSON.stringify([row.scope, row.albumId])))
     })
   }
-  async readCoverFile(sourceUrl: string, identity: LocalIdentity) {
+  async readCoverFile(
+    sourceUrl: string,
+    identity: LocalIdentity,
+    albumId?: string,
+  ) {
     await this.open()
     const file = await this.database.transaction(
       'r',
@@ -612,11 +619,16 @@ export class IndexedDbRepository
           record.createdAt !== identity.createdAt
         )
           return
-        const attachment = await this.database.coverAttachments
-          .where('[scope+sourceUrl]')
-          .equals([audioScope(identity), sourceUrl])
-          .first()
-        if (!attachment) return
+        const attachment = albumId
+          ? await this.database.coverAttachments.get([
+              audioScope(identity),
+              albumId,
+            ])
+          : await this.database.coverAttachments
+              .where('[scope+sourceUrl]')
+              .equals([audioScope(identity), sourceUrl])
+              .first()
+        if (!attachment || attachment.sourceUrl !== sourceUrl) return
         const album = await this.database.albums.get(attachment.albumId)
         if (
           !album ||

@@ -24,6 +24,8 @@ Auditorium es una fonoteca digital para organizar álbumes, ediciones, escuchas,
 
 Funciona como web/PWA y guarda la biblioteca en el navegador, sin exigir una cuenta. Ofrece respaldos JSON y ZIP con audio propio, además de sincronización opcional de metadatos entre dispositivos. La web reúne la colección física y digital con presentación personalizable, discografías y ediciones opcionales; el ZIP descargable sigue en 1.1.0. Los detalles están en el [changelog](CHANGELOG.md).
 
+La [beta de Windows](docs/WINDOWS.md) añade instalador por usuario, audio vinculado a sus carpetas, respaldos completos en disco y actualizaciones que conservan la biblioteca y el diseño. [Descargar el instalador](https://github.com/NicoCG32/Auditorium/releases/tag/desktop-v1.2.0-beta.1).
+
 ## Por qué quise construirlo
 
 Siempre he visto un álbum como algo más que una lista de canciones. Una misma obra puede tener un lanzamiento original, reediciones, pistas adicionales y distintas presentaciones; además, **escucharla, valorarla y poseer un ejemplar son experiencias diferentes**.

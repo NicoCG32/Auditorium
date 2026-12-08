@@ -1,5 +1,12 @@
 node_modules/
 dist/
+dist-desktop/
+src-tauri/target/
+src-tauri/gen/
+src-tauri/icons/*
+!src-tauri/icons/32x32.png
+!src-tauri/icons/128x128.png
+!src-tauri/icons/icon.ico
 coverage/
 .vitest/
 *.tsbuildinfo
