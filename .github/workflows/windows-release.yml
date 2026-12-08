@@ -2,6 +2,11 @@ name: Publicar beta de Windows
 
 on:
   workflow_dispatch:
+    inputs:
+      source:
+        description: 'SHA completo de una revisión aprobada de main (vacío: revisión actual)'
+        required: false
+        type: string
 
 permissions:
   contents: write
@@ -21,16 +26,28 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
+      - name: Verificar la revisión solicitada
+        env:
+          WINDOWS_REQUESTED_SOURCE: ${{ inputs.source }}
+        run: |
+          if ($env:WINDOWS_REQUESTED_SOURCE -and $env:WINDOWS_REQUESTED_SOURCE -notmatch '^[0-9a-f]{40}$') { throw 'Indica un SHA completo de 40 caracteres.' }
       - name: Obtener la fuente
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
+          ref: ${{ inputs.source || github.sha }}
       - name: Exigir verificaciones aprobadas para este commit
         shell: pwsh
         run: |
+          $taskSource = (git rev-parse HEAD).Trim()
+          git merge-base --is-ancestor $taskSource origin/main
+          if ($LASTEXITCODE -ne 0) { throw 'La fuente debe pertenecer al historial de main.' }
           foreach ($taskWorkflow in @('Calidad', 'Windows')) {
-            $taskRuns = gh run list --workflow $taskWorkflow --commit $env:GITHUB_SHA --status success --json databaseId | ConvertFrom-Json
-            if ($LASTEXITCODE -ne 0 -or $taskRuns.Count -lt 1) { throw "Falta una ejecución aprobada de $taskWorkflow para este commit." }
+            $taskCandidates = gh run list --workflow $taskWorkflow --commit $taskSource --json databaseId,status,conclusion
+            if ($LASTEXITCODE -ne 0) { throw "No se pudo consultar $taskWorkflow." }
+            $taskRuns = @($taskCandidates | ConvertFrom-Json | Where-Object { $_.status -eq 'completed' -and $_.conclusion -eq 'success' })
+            if ($taskRuns.Count -lt 1) { throw "Falta una ejecución aprobada de $taskWorkflow para este commit." }
           }
           $taskConfig = Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json
           $taskTag = 'desktop-v' + $taskConfig.version
@@ -75,7 +92,7 @@ jobs:
         run: |
           $taskBuild = Get-Content release/windows/build-info.json -Raw | ConvertFrom-Json
           $taskTag = $taskBuild.tag
-          gh release create $taskTag --target $env:GITHUB_SHA --draft --prerelease --latest=false --title ('Auditórium ' + $taskBuild.version + ' — Windows x64') --notes-file release/windows/release-notes.md
+          gh release create $taskTag --target $taskBuild.commit --draft --prerelease --latest=false --title ('Auditórium ' + $taskBuild.version + ' — Windows x64') --notes-file release/windows/release-notes.md
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $taskAssets = @($taskBuild.installer, ($taskBuild.installer + '.sig'), 'SHA256SUMS', 'build-info.json', 'latest.json') | ForEach-Object { Join-Path 'release/windows' $_ }
           gh release upload $taskTag @taskAssets

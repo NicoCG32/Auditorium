@@ -67,7 +67,9 @@ Las pruebas nativas usan un identificador `.qa.`, datos ficticios y un perfil pr
 
 En esos builds, el perfil y el puerto local de automatización se pasan mediante la API de WebView2. Los procesos elevados de CI pueden ignorar las variables `WEBVIEW2_*`, como explica [Microsoft](https://github.com/MicrosoftEdge/WebView2Feedback/issues/5645). El instalador público no incluye esa configuración de pruebas.
 
-El workflow **Publicar beta de Windows** se ejecuta manualmente desde `main` y exige verificaciones de Calidad y Windows aprobadas para ese mismo commit. Usa el secreto `WINDOWS_UPDATER_PRIVATE_KEY` y las mismas variables públicas del servicio que Pages. Compila sin `test-support`, comprueba firma, versión y SHA-256, verifica los adjuntos descargados del borrador y publica primero la entrega `desktop-v…`; después actualiza `windows-beta/latest.json`. No reemplaza entregas existentes. Si la publicación del canal falla después de crear la entrega, se conserva el instalador: se verifica y se vuelve a cargar únicamente su `latest.json` en `windows-beta`.
+El workflow **Publicar beta de Windows** se ejecuta manualmente desde `main` y exige verificaciones de Calidad y Windows aprobadas para la revisión que se compila. Por defecto usa la revisión actual; el campo `source` permite indicar el SHA completo de una revisión ya aprobada que pertenezca al historial de `main`. Así se puede corregir el proceso de publicación y seguir entregando exactamente la fuente validada.
+
+Usa el secreto `WINDOWS_UPDATER_PRIVATE_KEY` y las mismas variables públicas del servicio que Pages. Compila sin `test-support`, comprueba firma, versión y SHA-256, verifica los adjuntos descargados del borrador y publica primero la entrega `desktop-v…`; después actualiza `windows-beta/latest.json`. No reemplaza entregas existentes. Si la publicación del canal falla después de crear la entrega, se conserva el instalador: se verifica y se vuelve a cargar únicamente su `latest.json` en `windows-beta`.
 
 ## Siguiente entrega: Android
 
