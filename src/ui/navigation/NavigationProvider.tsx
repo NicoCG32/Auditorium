@@ -9,6 +9,7 @@ import { DraftRegistry } from './drafts'
 import { DraftContext } from './draft-context'
 import { NavigationController } from './navigation'
 import { NavigationContext } from './navigation-context'
+import { DesktopNavigation } from '../../platform/DesktopNavigation'
 
 function DraftDialog({ navigation }: { navigation: NavigationController }) {
   const state = useSyncExternalStore(
@@ -105,6 +106,7 @@ export function NavigationProvider({ children }: { children: ReactNode }) {
   return (
     <DraftContext value={drafts}>
       <NavigationContext value={navigation}>
+        <DesktopNavigation />
         {children}
         <DraftDialog navigation={navigation} />
       </NavigationContext>

@@ -4,7 +4,9 @@ import { claimPlayback } from '../../infrastructure/browser/playback-coordinator
 interface Session {
   controller: AbortController
   url?: string
+  ownedUrl?: boolean
   release?: () => void
+  releaseSource?: () => void
   timer?: ReturnType<typeof setTimeout>
 }
 function playbackTime(seconds: number) {
@@ -18,7 +20,11 @@ export function LocalAudioPlayer({
   disabled = false,
 }: {
   name: string
-  load: (signal: AbortSignal) => Promise<{ bytes: Uint8Array; mime: string }>
+  load: (
+    signal: AbortSignal,
+  ) => Promise<
+    { bytes: Uint8Array; mime: string } | { url: string; release: () => void }
+  >
   disabled?: boolean
 }) {
   const [state, setState] = useState<{
@@ -28,6 +34,7 @@ export function LocalAudioPlayer({
     playing?: boolean
     position?: number
     duration?: number
+    native?: boolean
   }>({ status: 'closed' })
   const active = useRef<Session | undefined>(undefined)
   const player = useRef<HTMLAudioElement>(null)
@@ -43,7 +50,8 @@ export function LocalAudioPlayer({
       player.current.removeAttribute('src')
       player.current.load()
     }
-    if (session.url) URL.revokeObjectURL(session.url)
+    if (session.url && session.ownedUrl) URL.revokeObjectURL(session.url)
+    session.releaseSource?.()
     session.release?.()
   }, [])
   useEffect(() => () => release(), [release])
@@ -72,14 +80,24 @@ export function LocalAudioPlayer({
     })
     try {
       const file = await load(session.controller.signal)
-      if (active.current !== session || session.controller.signal.aborted)
+      if (active.current !== session || session.controller.signal.aborted) {
+        if ('url' in file) file.release()
         return
-      session.url = URL.createObjectURL(
-        new Blob([new Uint8Array(file.bytes).buffer], { type: file.mime }),
-      )
+      }
+      const native = 'url' in file
+      if (native) {
+        session.releaseSource = file.release
+        session.url = file.url
+      } else {
+        session.ownedUrl = true
+        session.url = URL.createObjectURL(
+          new Blob([new Uint8Array(file.bytes).buffer], { type: file.mime }),
+        )
+      }
       setState({
         status: 'loading',
         url: session.url,
+        native,
         message: 'Comprobando el reproductor local…',
       })
     } catch (error) {
@@ -174,7 +192,8 @@ export function LocalAudioPlayer({
         <audio
           ref={player}
           controls
-          preload="auto"
+          preload={state.native ? 'metadata' : 'auto'}
+          crossOrigin={state.native ? 'anonymous' : undefined}
           src={state.url}
           aria-label={`Audio personal: ${name}`}
           onTimeUpdate={(event) => {

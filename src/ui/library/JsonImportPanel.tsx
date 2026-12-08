@@ -9,7 +9,7 @@ import type {
   LocalSnapshot,
   TransactionalLocalRepository,
 } from '../../domain/repositories/local-repository'
-import { downloadCatalog } from '../../infrastructure/browser/backup-download'
+import { useJsonSave } from '../../platform/use-json-save'
 import { LocalStorageError } from '../../infrastructure/db/errors'
 import { listeningLabels, formatScore } from './labels'
 import {
@@ -257,6 +257,7 @@ export function JsonImportPanel({
   onCommitted: () => Promise<LocalSnapshot>
   onImported: () => void
 }) {
+  const saveJson = useJsonSave()
   const imports = useMemo(() => new LibraryImports(repository), [repository])
   const [prepared, setPrepared] = useState<PreparedImport>()
   const [choices, setChoices] = useState<ImportChoices>({})
@@ -378,9 +379,15 @@ export function JsonImportPanel({
     onReviewChange(true)
     start()
     try {
-      downloadCatalog(await imports.exportCatalog(), new Date().toISOString())
+      const saved = await saveJson(
+        await imports.exportCatalog(),
+        new Date().toISOString(),
+        'auditorium-catalogo',
+      )
       setNotice(
-        'Descarga de catálogo iniciada. Incluye artistas y álbumes, sin identidad, notas, valoraciones, adquisiciones ni audio. Comprueba el archivo en tu equipo.',
+        saved
+          ? 'Descarga de catálogo iniciada. Incluye artistas y álbumes, sin identidad, notas, valoraciones, adquisiciones ni audio. Comprueba el archivo en tu equipo.'
+          : 'Guardado cancelado.',
       )
     } catch (cause) {
       setFailure(message(cause))

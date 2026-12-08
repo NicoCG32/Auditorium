@@ -1,5 +1,13 @@
 # Changelog
 
+## Windows — 1.2.0-beta.1 — 2026-12-07
+
+- Instalador Windows x64 por usuario con WebView2, perfil separado del programa y avisos de licencia incluidos. Primera entrega beta sin certificado Authenticode.
+- Audio vinculado a archivos o a la carpeta de un álbum, sin duplicación implícita. Reproducción por rangos, ubicación en el Explorador, recuperación de vínculos movidos y conservación de originales al quitar referencias.
+- Respaldos `.auditorium` con copia por partes, integridad, progreso, cancelación, portadas y diseño. Importación ZIP1–3, restauración en destino vacío y recuperación tras interrupciones.
+- Actualizaciones verificadas por firma y versión, instalación posponible y punto de recuperación previo. Se conservan la biblioteca, sus archivos y la personalización. Canal propio de Windows; la distribución histórica 1.1.0 conserva sus archivos.
+- Sesión de Cuenta persistente en Windows; registro y recuperación de acceso en el navegador. Los JSON se guardan mediante el diálogo nativo. Desarrollo y pruebas usan perfiles separados.
+
 ## Web — 2026-12-05
 
 - Pantallas secundarias cargadas al abrirlas, con espera accesible y recuperación de errores. El marco de navegación sigue disponible; formularios, historial y foco se conservan.

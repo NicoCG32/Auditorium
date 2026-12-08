@@ -1,0 +1,40 @@
+[package]
+name = "auditorium-desktop"
+version = "1.2.0-beta.1"
+description = "Colección musical personal para Windows"
+authors = ["NicoCG32"]
+edition = "2024"
+rust-version = "1.99"
+publish = false
+license-file = "../LICENSE"
+
+[lib]
+name = "auditorium_desktop"
+crate-type = ["lib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "=2.13.0", features = [] }
+tauri-plugin-single-instance = "=2.5.5"
+tauri-plugin-dialog = "=2.9.0"
+tauri-plugin-opener = "=2.7.3"
+tauri-plugin-updater = "=2.14.1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "=0.11.3"
+tempfile = "=3.27.0"
+uuid = { version = "=1.29.3", features = ["v4", "serde"] }
+zip = { version = "=9.9.0", default-features = false, features = ["deflate"] }
+reqwest = { version = "=0.13.5", default-features = false, features = ["rustls", "stream", "system-proxy"] }
+tokio = { version = "=1.54.1", features = ["time", "sync"] }
+
+[features]
+test-support = []
+
+[profile.release]
+codegen-units = 1
+lto = "thin"
+strip = "symbols"
+panic = "abort"

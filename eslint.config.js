@@ -9,6 +9,9 @@ import tseslint from 'typescript-eslint'
 export default defineConfig([
   globalIgnores([
     'dist/**',
+    'dist-desktop/**',
+    'src-tauri/target/**',
+    'src-tauri/gen/**',
     'coverage/**',
     '.vitest/**',
     'test-results/**',
@@ -43,6 +46,7 @@ export default defineConfig([
     files: [
       'prototypes/media-01/{app,probe}.mjs',
       'prototypes/audio-01/{app,audio,storage,probe}.mjs',
+      'native-tests/*.mjs',
     ],
     languageOptions: { globals: globals.browser },
   },

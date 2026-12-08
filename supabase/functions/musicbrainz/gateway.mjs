@@ -1,5 +1,10 @@
 import { musicBrainzUrl } from './request.mjs'
 
+export const desktopCatalogOrigins = [
+  'http://tauri.localhost',
+  'https://tauri.localhost',
+]
+
 const encoder = new TextEncoder()
 async function cacheKey(value) {
   const digest = await crypto.subtle.digest('SHA-256', encoder.encode(value))
@@ -52,7 +57,7 @@ async function readBody(response) {
 export function createMusicBrainzGateway({
   store,
   apiKeys,
-  origins = ['https://nicocg32.github.io'],
+  origins = ['https://nicocg32.github.io', ...desktopCatalogOrigins],
   fetchImpl = fetch,
   totalTimeoutMs = 45000,
   upstreamTimeoutMs = 15000,

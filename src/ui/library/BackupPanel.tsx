@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { LibraryBackups } from '../../application/library-backups'
 import {
   BackupError,
@@ -11,7 +11,13 @@ import type {
   LocalSnapshot,
 } from '../../domain/repositories/local-repository'
 import { LocalStorageError } from '../../infrastructure/db/errors'
-import { downloadBackup } from '../../infrastructure/browser/backup-download'
+import { useJsonSave } from '../../platform/use-json-save'
+import { useDesktop } from '../../platform/desktop-context'
+const NativeBackupPanel = lazy(() =>
+  import('../../platform/NativeBackupPanel').then((m) => ({
+    default: m.NativeBackupPanel,
+  })),
+)
 import { formatCount } from './labels'
 import { hasAudioRepository } from '../../domain/audio'
 import { CompleteAudioBackupPanel } from './CompleteAudioBackupPanel'
@@ -107,6 +113,8 @@ export function BackupPanel({
   onImported?: () => void
   onBack: () => void
 }) {
+  const desktop = useDesktop()
+  const saveJson = useJsonSave()
   const backups = useMemo(() => new LibraryBackups(repository), [repository])
   const [prepared, setPrepared] = useState<{
     backup: LibraryBackup
@@ -162,9 +170,13 @@ export function BackupPanel({
     start('Preparando descarga…')
     try {
       const exported = await backups.export()
-      downloadBackup(exported.text, exported.document.exportedAt)
+      const saved = await saveJson(exported.text, exported.document.exportedAt)
       setNotice(
-        'Descarga de respaldo iniciada. Comprueba el archivo descargado en tu equipo.',
+        !saved
+          ? 'Guardado cancelado.'
+          : desktop
+            ? 'Respaldo JSON guardado.'
+            : 'Descarga de respaldo iniciada. Comprueba el archivo descargado en tu equipo.',
       )
     } catch (cause) {
       setFailure(failureMessage(cause))
@@ -261,14 +273,27 @@ export function BackupPanel({
         archivos se preparan en este equipo.
       </p>
       {hasAudioRepository(repository) ? (
-        <CompleteAudioBackupPanel
-          repository={repository}
-          snapshot={snapshot}
-          blocked={disabled || Boolean(prepared)}
-          onBusyChange={onBusyChange}
-          onCommitted={onCommitted}
-          onRestored={onRestored}
-        />
+        desktop ? (
+          <Suspense fallback={<p role="status">Abriendo respaldos…</p>}>
+            <NativeBackupPanel
+              repository={repository}
+              snapshot={snapshot}
+              blocked={disabled || Boolean(prepared)}
+              onBusyChange={onBusyChange}
+              onCommitted={onCommitted}
+              onRestored={onRestored}
+            />
+          </Suspense>
+        ) : (
+          <CompleteAudioBackupPanel
+            repository={repository}
+            snapshot={snapshot}
+            blocked={disabled || Boolean(prepared)}
+            onBusyChange={onBusyChange}
+            onCommitted={onCommitted}
+            onRestored={onRestored}
+          />
+        )
       ) : null}
       <section className="owned-panel" aria-labelledby="backup-export-title">
         <h3 id="backup-export-title" className="text-xl font-semibold">

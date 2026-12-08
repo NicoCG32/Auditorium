@@ -50,18 +50,27 @@ export function cloudConfiguration(): CloudConfiguration | undefined {
   }
 }
 
-export function createCloudClient(config: CloudConfiguration) {
+export function createCloudClient(
+  config: CloudConfiguration,
+  options: { desktop?: boolean } = {},
+) {
   const project = new URL(config.url).hostname
   const tabKey = `auditorium-auth-tab:${project}`
-  const tabId = sessionStorage.getItem(tabKey) ?? crypto.randomUUID()
-  sessionStorage.setItem(tabKey, tabId)
+  const tabId = options.desktop
+    ? 'windows'
+    : (sessionStorage.getItem(tabKey) ?? crypto.randomUUID())
+  if (!options.desktop) sessionStorage.setItem(tabKey, tabId)
   return createClient(config.url, config.publishableKey, {
     auth: {
       flowType: 'pkce',
       persistSession: true,
       autoRefreshToken: true,
-      detectSessionInUrl: true,
-      storage: cloudAuthStorage(project, tabId),
+      detectSessionInUrl: !options.desktop,
+      storage: cloudAuthStorage(
+        project,
+        tabId,
+        options.desktop ? localStorage : sessionStorage,
+      ),
       storageKey: `auditorium-auth:${project}:${tabId}`,
     },
   })

@@ -41,6 +41,35 @@ test('validates the app key, origin, method and fixed protocol before contacting
   assert.equal(preflight.status, 204)
   assert.equal(preflight.headers.get('Access-Control-Allow-Origin'), origin)
   assert.match(preflight.headers.get('Access-Control-Allow-Headers'), /apikey/)
+  for (const desktopOrigin of [
+    'http://tauri.localhost',
+    'https://tauri.localhost',
+  ]) {
+    const desktop = await handler(
+      request('artist', {
+        method: 'OPTIONS',
+        headers: {
+          Origin: desktopOrigin,
+          'Access-Control-Request-Headers': 'apikey',
+        },
+      }),
+    )
+    assert.equal(desktop.status, 204)
+    assert.equal(
+      desktop.headers.get('Access-Control-Allow-Origin'),
+      desktopOrigin,
+    )
+    assert.equal(
+      (
+        await handler(
+          request('artist?query=Prueba', {
+            headers: { Origin: desktopOrigin },
+          }),
+        )
+      ).status,
+      401,
+    )
+  }
   assert.equal(
     (
       await handler(
