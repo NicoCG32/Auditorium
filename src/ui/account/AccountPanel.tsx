@@ -11,6 +11,7 @@ import { useJsonSave } from '../../platform/use-json-save'
 import { useDesktop } from '../../platform/desktop-context'
 import { BACKUP_SCHEMA_VERSION, serializeBackup } from '../../domain/backup'
 import type { LocalSnapshot } from '../../domain/repositories/local-repository'
+import { GuestTransferPanel } from './GuestTransferPanel'
 
 export function AccountPanel({ account }: { account: CloudAccount }) {
   const desktop = useDesktop(),
@@ -99,6 +100,11 @@ export function AccountPanel({ account }: { account: CloudAccount }) {
             Los cambios guardados se sincronizan con conexión cuando terminas de
             editar. Puedes continuar sin conexión en este dispositivo.
           </p>
+          <GuestTransferPanel
+            account={account}
+            disabled={busy}
+            onBusyChange={setBusy}
+          />
           <p className="mt-3 text-sm text-muted">
             Las portadas descargadas y el audio se guardan en este dispositivo.
             Para conservarlos o trasladarlos, utiliza el respaldo completo en
@@ -113,26 +119,6 @@ export function AccountPanel({ account }: { account: CloudAccount }) {
               onResolution={setResolution}
             />
           ) : null}
-          <details className="mt-6">
-            <summary>Traer mi biblioteca sin cuenta</summary>
-            <p className="my-3 text-sm text-muted">
-              Copia la biblioteca de este navegador a una cuenta vacía. El
-              original se conserva; una cuenta con datos no se reemplaza.
-            </p>
-            <button
-              type="button"
-              className="action-button"
-              disabled={busy}
-              onClick={() =>
-                void act(
-                  () => account.importGuest(),
-                  'Biblioteca local incorporada. Comprueba el estado de sincronización.',
-                )
-              }
-            >
-              Copiar biblioteca a mi cuenta
-            </button>
-          </details>
           <details className="mt-4">
             <summary>Copias de la última resolución de conflicto</summary>
             <p className="my-3 text-sm text-muted">
@@ -169,9 +155,8 @@ export function AccountPanel({ account }: { account: CloudAccount }) {
             </div>
           </details>
           <p className="mt-6 text-sm text-muted">
-            La sesión termina al cerrar esta pestaña. La copia de la biblioteca
-            permanece en este navegador; usa un perfil propio en dispositivos
-            compartidos.
+            Tu sesión se mantiene al volver a abrir la aplicación. En un equipo
+            compartido, cierra la sesión cuando termines.
           </p>
           <button
             type="button"
@@ -196,7 +181,7 @@ export function AccountPanel({ account }: { account: CloudAccount }) {
           <p className="mt-3 text-sm text-muted">
             {state.recovery
               ? 'Guarda una contraseña nueva para volver a acceder a tu biblioteca.'
-              : 'Accede a la misma biblioteca desde tus dispositivos. Tu biblioteca sin cuenta se conserva por separado.'}
+              : 'Tu sesión se mantendrá en este navegador. Después de entrar puedes incorporar a tu cuenta la colección que guardaste en este equipo.'}
           </p>
           {desktop && !state.recovery && (
             <p className="mt-3 text-sm text-muted">

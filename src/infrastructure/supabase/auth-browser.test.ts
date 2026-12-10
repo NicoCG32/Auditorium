@@ -4,12 +4,51 @@ import {
   cloudAuthStorage,
   consumeAuthExchangeError,
   consumeAuthReturnError,
+  migrateBrowserSession,
 } from './auth-browser'
 
 afterEach(() => {
   localStorage.clear()
   sessionStorage.clear()
   history.replaceState(null, '', '/')
+})
+
+test('la sesión antigua pasa a este navegador y no sustituye otra cuenta ya iniciada', () => {
+  sessionStorage.setItem('auditorium-auth-tab:example.test', 'old-tab')
+  sessionStorage.setItem('auditorium-auth:example.test:old-tab', 'old-session')
+  migrateBrowserSession('example.test')
+  expect(localStorage.getItem('auditorium-auth:example.test:browser')).toBe(
+    'old-session',
+  )
+  expect(
+    sessionStorage.getItem('auditorium-auth:example.test:old-tab'),
+  ).toBeNull()
+  sessionStorage.setItem('auditorium-auth-tab:other.test', 'other-tab')
+  sessionStorage.setItem(
+    'auditorium-auth:other.test:other-tab',
+    'another-session',
+  )
+  localStorage.setItem('auditorium-auth:other.test:browser', 'current-session')
+  migrateBrowserSession('other.test')
+  expect(localStorage.getItem('auditorium-auth:other.test:browser')).toBe(
+    'current-session',
+  )
+})
+
+test('cerrar sesión no permite revivir el acceso antiguo de otra pestaña', () => {
+  migrateBrowserSession('example.test')
+  sessionStorage.setItem('auditorium-auth-tab:example.test', 'old-tab')
+  sessionStorage.setItem(
+    'auditorium-auth:example.test:old-tab',
+    'expired-session',
+  )
+  migrateBrowserSession('example.test')
+  expect(
+    localStorage.getItem('auditorium-auth:example.test:browser'),
+  ).toBeNull()
+  expect(
+    sessionStorage.getItem('auditorium-auth:example.test:old-tab'),
+  ).toBeNull()
 })
 
 test.each([

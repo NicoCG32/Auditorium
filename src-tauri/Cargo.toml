@@ -1,6 +1,6 @@
 [package]
 name = "auditorium-desktop"
-version = "1.2.0-beta.1"
+version = "1.2.0-beta.2"
 description = "Colección musical personal para Windows"
 authors = ["NicoCG32"]
 edition = "2024"

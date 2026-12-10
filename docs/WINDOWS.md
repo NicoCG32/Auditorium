@@ -4,11 +4,13 @@ La entrega de escritorio comparte la colección y la personalización de la web.
 
 ## Instalar y trasladar la colección
 
-1. Descarga el instalador de la [entrega de Windows](https://github.com/NicoCG32/Auditorium/releases/tag/desktop-v1.2.0-beta.1) y ejecútalo con tu usuario habitual.
+1. Descarga el instalador de la [entrega de Windows](https://github.com/NicoCG32/Auditorium/releases/tag/desktop-v1.2.0-beta.2) y ejecútalo con tu usuario habitual.
 2. El instalador usa WebView2 del sistema. Si falta, ofrece descargarlo desde Microsoft; ese primer paso requiere conexión.
 3. Para traer la biblioteca de la web, guarda allí un respaldo completo ZIP. En Windows abre **Ajustes → Respaldos → Abrir respaldo completo**, revisa su contenido y elige dónde guardar el audio.
 
 La biblioteca de Windows y la del navegador se guardan por separado. La cuenta permite sincronizar los metadatos; para trasladar también el audio, las portadas descargadas y el diseño se usa el respaldo completo. Crear una cuenta o recuperar su contraseña abre el navegador; después puedes iniciar sesión en Windows.
+
+La sesión de Windows se mantiene al volver a abrir el programa. En **Ajustes → Cuenta → Revisar colección de este equipo** puedes añadir lo guardado sin cuenta, aunque la cuenta ya tenga álbumes. Revisa las diferencias y confirma **Añadir a mi cuenta**; el original se conserva. Para traer lo guardado en el navegador, realiza allí esta incorporación y después entra en Windows con la misma cuenta. [Flujo de cuenta](SINCRONIZACION_SUPABASE.md).
 
 Esta beta tiene firma para verificar las actualizaciones, pero todavía no tiene certificado de editor de Windows (Authenticode). Windows puede mostrar una advertencia o impedir su ejecución según la configuración del equipo. En ese caso puedes seguir usando la web. No es necesario desactivar protecciones para conservar o utilizar tu colección. Véase la [documentación de firma de Windows de Tauri](https://v2.tauri.app/distribute/sign/windows/).
 

@@ -261,15 +261,18 @@ export function reviewImport(
   }))
   // A single active personal entry represents the same known album in this destination.
   const entryMap = new Map<string, string>()
+  const existingEntryIds = new Set(
+    before.library.userAlbums.map((row) => row.id),
+  )
+  const entriesByAlbum = new Map<string, typeof before.library.userAlbums>()
+  for (const row of before.library.userAlbums) {
+    const entries = entriesByAlbum.get(row.albumId) ?? []
+    entries.push(row)
+    entriesByAlbum.set(row.albumId, entries)
+  }
   for (const entry of incoming.library.userAlbums) {
-    if (
-      entry.deletedAt ||
-      before.library.userAlbums.some((row) => row.id === entry.id)
-    )
-      continue
-    const candidates = before.library.userAlbums.filter(
-      (row) => row.albumId === entry.albumId,
-    )
+    if (entry.deletedAt || existingEntryIds.has(entry.id)) continue
+    const candidates = entriesByAlbum.get(entry.albumId) ?? []
     const target =
       candidates.find((row) => !row.deletedAt) ??
       (candidates.length === 1 ? candidates[0] : undefined)
@@ -382,15 +385,7 @@ export class LibraryImports {
     const expected = await this.repository.readSnapshot()
     let incoming: LocalSnapshot
     if (document.format === 'auditorium-backup') {
-      incoming = structuredClone(document.data)
-      incoming.identity = { ...expected.identity }
-      incoming.library.userAlbums.forEach((row) => {
-        row.userId = expected.identity.userId
-      })
-      for (const table of ['artists', 'albums'] as const)
-        incoming.catalog[table].forEach((row) => {
-          if (row.createdBy) row.createdBy = expected.identity.userId
-        })
+      return this.prepareSnapshot(document.data, expected)
     } else {
       const at = this.now().toISOString()
       incoming = {
@@ -472,6 +467,24 @@ export class LibraryImports {
     return { expected, incoming, format: document.format }
   }
 
+  async prepareSnapshot(
+    source: LocalSnapshot,
+    expected:
+      LocalSnapshot | Promise<LocalSnapshot> = this.repository.readSnapshot(),
+  ): Promise<PreparedImport> {
+    const destination = await expected
+    const incoming = structuredClone(localSnapshotSchema.parse(source))
+    incoming.identity = { ...destination.identity }
+    incoming.library.userAlbums.forEach((row) => {
+      row.userId = destination.identity.userId
+    })
+    for (const table of ['artists', 'albums'] as const)
+      incoming.catalog[table].forEach((row) => {
+        if (row.createdBy) row.createdBy = destination.identity.userId
+      })
+    return { expected: destination, incoming, format: 'auditorium-backup' }
+  }
+
   async confirm(
     prepared: PreparedImport,
     choices: ImportChoices,
@@ -485,7 +498,7 @@ export class LibraryImports {
     return this.repository.mutate((current) => {
       if (!sameSnapshot(current, prepared.expected))
         throw new Error(
-          'La biblioteca cambió desde la vista previa. No se importó nada; vuelve a seleccionar el archivo para revisar los cambios actuales.',
+          'La biblioteca cambió desde la vista previa. No se incorporó nada; vuelve a revisar los datos actuales.',
         )
       return { snapshot: next, result: next }
     })
