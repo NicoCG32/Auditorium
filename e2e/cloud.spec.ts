@@ -313,7 +313,17 @@ async function requestRecovery(page: Page) {
   await expect(
     page.getByRole('heading', { name: 'Recuperar contraseña', exact: true }),
   ).toBeVisible()
-  await page.getByRole('textbox', { name: 'Correo electrónico' }).fill(email)
+  const address = page.getByRole('textbox', { name: 'Correo electrónico' })
+  await address.fill(email)
+  await address.blur()
+  const send = page.getByRole('button', { name: 'Enviar enlace', exact: true })
+  await send.focus()
+  await expect(send).toBeFocused()
+  await expect
+    .poll(() =>
+      address.evaluate((input: HTMLInputElement) => input.validity.valid),
+    )
+    .toBe(true)
   const [response] = await Promise.all([
     page.waitForResponse(
       (response) =>
@@ -321,7 +331,7 @@ async function requestRecovery(page: Page) {
         response.request().method() === 'POST',
       { timeout: 10_000 },
     ),
-    page.getByRole('button', { name: 'Enviar enlace', exact: true }).click(),
+    send.click(),
   ])
   expect(response.status()).toBe(200)
   await expect(
