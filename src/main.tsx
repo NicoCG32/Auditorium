@@ -7,6 +7,7 @@ import './styles/base.css'
 import './styles/collection.css'
 import './styles/app-shell.css'
 import './styles/personal-design.css'
+import './styles/account.css'
 import { createOfflineController } from './infrastructure/browser/offline-controller'
 import {
   cloudConfiguration,

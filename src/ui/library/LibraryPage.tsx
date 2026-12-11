@@ -39,6 +39,7 @@ import { AppShell } from '../navigation/AppShell'
 import { LocalCovers } from './LocalCovers'
 import { CoverActivity } from './cover-context'
 import { ScreenContent } from '../navigation/ScreenContent'
+import { AccountContinuityNotice } from '../account/AccountContinuityNotice'
 
 const AddMusicPage = lazy(() =>
   import('./AddMusicPage').then((module) => ({ default: module.AddMusicPage })),
@@ -191,6 +192,7 @@ function LibraryContent({
   const library = useMemo(() => new MusicLibrary(repository), [repository])
   useEffect(() => {
     if (!account) return
+    let active = true
     const stopSync = account.startSync(
       () =>
         !navigation.drafts
@@ -198,6 +200,7 @@ function LibraryContent({
           .some(
             (editor) =>
               editor.id !== 'account' &&
+              editor.id !== 'account-import' &&
               (editor.dirty || editor.busy || editor.pendingRead),
           ) && !navigation.getSnapshot().prompt,
     )
@@ -205,6 +208,7 @@ function LibraryContent({
       void repository
         .readSnapshot()
         .then((snapshot) => {
+          if (!active) return
           setState({
             status: 'ready',
             albums: projectLibrary(snapshot),
@@ -212,12 +216,14 @@ function LibraryContent({
           })
         })
         .catch(() => {
+          if (!active) return
           setNotice(
             'La biblioteca cambió. Pulsa Actualizar biblioteca para volver a leerla.',
           )
         })
     })
     return () => {
+      active = false
       stopSync()
       stopLibrary()
     }
@@ -336,8 +342,15 @@ function LibraryContent({
         disabled={!ready || blocked}
         onNavigate={go}
         accountLabel={
-          account?.getSnapshot().user?.email ?? 'En este dispositivo'
+          account?.getSnapshot().user?.email ??
+          (account ? 'Guardado sólo en este equipo' : 'En este dispositivo')
         }
+        {...(account
+          ? {
+              onAccount: () => go({ kind: 'options', section: 'account' }),
+              signedIn: Boolean(account.getSnapshot().user),
+            }
+          : {})}
       >
         <LocalCovers
           repository={repository}
@@ -345,6 +358,13 @@ function LibraryContent({
           onCommitted={synchronizeDetail}
         >
           <CoverActivity />
+          {account && ready && route.kind === 'library' && (
+            <AccountContinuityNotice
+              account={account}
+              snapshot={state.snapshot}
+              onOpenAccount={() => go({ kind: 'options', section: 'account' })}
+            />
+          )}
           {notice ? (
             <p role="status" className="mb-6 text-sm text-accent-text">
               {notice}

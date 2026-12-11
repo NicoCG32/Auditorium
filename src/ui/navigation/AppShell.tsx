@@ -74,6 +74,8 @@ export function AppShell({
   disabled,
   onNavigate,
   accountLabel,
+  onAccount,
+  signedIn,
   children,
 }: {
   route: Route
@@ -81,6 +83,8 @@ export function AppShell({
   disabled: boolean
   onNavigate: (route: Route) => void
   accountLabel: string
+  onAccount?: () => void
+  signedIn?: boolean
   children: ReactNode
 }) {
   const { appearance, offline } = useApplicationSettings()
@@ -132,7 +136,20 @@ export function AppShell({
             </button>
           ))}
         </nav>
-        <p className="sidebar-account">{accountLabel}</p>
+        {onAccount ? (
+          <button
+            type="button"
+            className="sidebar-account account-entry"
+            disabled={disabled}
+            aria-label={signedIn ? 'Abrir mi cuenta' : 'Iniciar sesión'}
+            onClick={onAccount}
+          >
+            <strong>{signedIn ? 'Mi cuenta' : 'Iniciar sesión'}</strong>
+            <span>{accountLabel}</span>
+          </button>
+        ) : (
+          <p className="sidebar-account">{accountLabel}</p>
+        )}
       </aside>
       <div
         className="app-workspace"

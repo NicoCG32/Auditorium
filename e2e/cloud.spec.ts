@@ -7,11 +7,13 @@ import AxeBuilder from '@axe-core/playwright'
 import { readFile } from 'node:fs/promises'
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import { makeBackup } from '../src/domain/backup.fixture'
+import { serializeBackup } from '../src/domain/backup'
 import { fixtureId } from '../src/domain/catalog/catalog.fixture'
 import { remoteLibrarySchema, type RemoteLibrary } from '../src/domain/sync'
 import {
   audioInventory,
   audioName,
+  openBackups,
   restoreAudio,
 } from './helpers/audio-fixture'
 
@@ -618,6 +620,269 @@ test('registro y recuperación limpian contraseñas y no guardan credenciales en
   expect(text).not.toContain('access_token')
 })
 
+test('la sesión continúa al reabrir y el cierre se refleja en las otras pestañas', async ({
+  page,
+  context,
+}) => {
+  const state = new Map<string, RemoteLibrary>([
+    [userId, { revision: 1, snapshot: makeBackup().data }],
+  ])
+  await mock(context, state)
+  await page.goto('/')
+  await expect(
+    page.getByRole('button', { name: 'Entrar en mi cuenta', exact: true }),
+  ).toBeVisible()
+  await page
+    .getByRole('button', { name: 'Entrar en mi cuenta', exact: true })
+    .click()
+  await page.getByLabel('Correo electrónico', { exact: true }).fill(email)
+  await page.getByLabel('Contraseña', { exact: true }).fill(password)
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click()
+  await expect(
+    page.getByRole('heading', { name: 'Tu biblioteca conectada', exact: true }),
+  ).toBeVisible()
+  await page.close()
+  const reopened = await context.newPage()
+  await reopened.goto('/#/biblioteca')
+  await expect(
+    reopened.getByRole('button', { name: 'Eclipse', exact: true }),
+  ).toBeVisible()
+  await expect(
+    reopened.getByRole('button', { name: 'Abrir mi cuenta', exact: true }),
+  ).toBeVisible()
+  const other = await context.newPage()
+  await other.goto('/#/biblioteca')
+  await expect(
+    other.getByRole('button', { name: 'Eclipse', exact: true }),
+  ).toBeVisible()
+  await accountPage(reopened)
+  await reopened
+    .getByRole('button', { name: 'Cerrar sesión', exact: true })
+    .click()
+  await expect(
+    other.getByRole('button', { name: 'Iniciar sesión', exact: true }),
+  ).toBeVisible()
+  await expect(
+    other.getByRole('button', { name: 'Eclipse', exact: true }),
+  ).toHaveCount(0)
+  expect(
+    await other.evaluate(() =>
+      localStorage.getItem(
+        'auditorium-auth:auditorium-test.supabase.co:browser',
+      ),
+    ),
+  ).toBeNull()
+})
+
+async function addLocalAlbum(page: Page, title: string) {
+  await page.getByRole('button', { name: 'Añadir álbum', exact: true }).click()
+  await page
+    .getByRole('combobox', { name: 'Artista', exact: true })
+    .fill('Artista local ficticio')
+  await page.getByRole('textbox', { name: 'Título', exact: true }).fill(title)
+  const reuse = page.getByRole('radio', {
+    name: /^Usar Artista Local Ficticio/i,
+  })
+  if (await reuse.count()) await reuse.first().check()
+  await page.getByRole('button', { name: 'Guardar álbum', exact: true }).click()
+  await expect(
+    page.getByRole('heading', { name: title, exact: true }),
+  ).toBeVisible()
+}
+
+test('añade la colección local a una cuenta con álbumes y sólo incorpora los cambios nuevos al repetir', async ({
+  page,
+  context,
+}) => {
+  test.setTimeout(90000)
+  const original = makeBackup().data
+  const state = new Map<string, RemoteLibrary>([
+    [userId, { revision: 1, snapshot: original }],
+  ])
+  await mock(context, state)
+  await page.goto('/')
+  await page
+    .getByRole('button', { name: 'Continuar sin cuenta', exact: true })
+    .click()
+  await addLocalAlbum(page, 'Guardado En Este Navegador')
+  await login(page)
+  const otherTab = await context.newPage()
+  await otherTab.goto('/#/biblioteca')
+  await otherTab.bringToFront()
+  await expect(
+    otherTab.getByRole('button', { name: 'Eclipse', exact: true }),
+  ).toBeVisible()
+  await page.bringToFront()
+  await page
+    .getByRole('button', {
+      name: 'Revisar colección de este equipo',
+      exact: true,
+    })
+    .click()
+  await page
+    .getByRole('button', { name: 'Añadir a mi cuenta', exact: true })
+    .click()
+  await expect(
+    page.getByText('Datos añadidos y sincronizados con tu cuenta.', {
+      exact: true,
+    }),
+  ).toBeVisible()
+  await expect
+    .poll(() => state.get(userId)?.snapshot.catalog.albums.length)
+    .toBe(3)
+  expect(state.get(userId)!.snapshot.identity).toEqual(original.identity)
+  expect(state.get(userId)!.snapshot.library.ownedItems).toEqual(
+    original.library.ownedItems,
+  )
+  await otherTab.bringToFront()
+  await otherTab.evaluate(() => window.dispatchEvent(new Event('focus')))
+  await expect(
+    otherTab.getByRole('button', {
+      name: 'Guardado En Este Navegador',
+      exact: true,
+    }),
+  ).toBeVisible()
+  await otherTab.close()
+  await page.getByRole('button', { name: 'Cerrar sesión', exact: true }).click()
+  await page.getByRole('button', { name: 'Mi colección', exact: true }).click()
+  await expect(
+    page.getByRole('button', {
+      name: 'Guardado En Este Navegador',
+      exact: true,
+    }),
+  ).toBeVisible()
+  await expect(
+    page.getByRole('button', { name: 'Eclipse', exact: true }),
+  ).toHaveCount(0)
+  await addLocalAlbum(page, 'Nuevo Después Del Traslado')
+  await login(page)
+  await page.getByRole('button', { name: 'Mi colección', exact: true }).click()
+  await page
+    .getByRole('button', { name: 'Revisar y añadir a mi cuenta', exact: true })
+    .click()
+  await page
+    .getByRole('button', {
+      name: 'Revisar colección de este equipo',
+      exact: true,
+    })
+    .click()
+  await page
+    .getByRole('button', { name: 'Añadir a mi cuenta', exact: true })
+    .click()
+  await expect(
+    page.getByText('Datos añadidos y sincronizados con tu cuenta.', {
+      exact: true,
+    }),
+  ).toBeVisible()
+  await expect
+    .poll(() => state.get(userId)?.snapshot.catalog.albums.length)
+    .toBe(4)
+  const titles = state
+    .get(userId)!
+    .snapshot.catalog.albums.map((row) => row.title)
+  expect(
+    titles.filter((title) => title === 'Guardado En Este Navegador'),
+  ).toHaveLength(1)
+  await page.getByRole('button', { name: 'Mi colección', exact: true }).click()
+  await expect(
+    page.getByRole('button', {
+      name: 'Revisar y añadir a mi cuenta',
+      exact: true,
+    }),
+  ).toHaveCount(0)
+  await expect(
+    page.getByRole('button', { name: 'Eclipse', exact: true }),
+  ).toBeVisible()
+})
+
+test('revisa las diferencias antes de añadir y conserva la elección en la cuenta', async ({
+  page,
+  context,
+}, testInfo) => {
+  test.setTimeout(90000)
+  const original = makeBackup(),
+    local = makeBackup()
+  original.data.library.userAlbums[0]!.personalNotes = 'Comentario de mi cuenta'
+  local.data.library.userAlbums[0]!.personalNotes = 'Comentario del navegador'
+  const state = new Map<string, RemoteLibrary>([
+    [userId, { revision: 1, snapshot: original.data }],
+  ])
+  await mock(context, state)
+  await page.goto('/')
+  await openBackups(page)
+  await page.locator('#backup-file').setInputFiles({
+    name: 'coleccion-local-ficticia.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(serializeBackup(local)),
+  })
+  await page
+    .getByRole('button', { name: 'Confirmar restauración', exact: true })
+    .click()
+  await addLocalAlbum(page, 'Álbum Pendiente De Incorporar')
+  await login(page)
+  await page
+    .getByRole('button', {
+      name: 'Revisar colección de este equipo',
+      exact: true,
+    })
+    .click()
+  const confirm = page.getByRole('button', {
+    name: 'Añadir a mi cuenta',
+    exact: true,
+  })
+  await expect(confirm).toBeDisabled()
+  await expect(
+    page.getByText('Comentario de mi cuenta', { exact: true }),
+  ).toBeVisible()
+  await expect(
+    page.getByText('Comentario del navegador', { exact: true }),
+  ).toBeVisible()
+  expect(state.get(userId)!.snapshot).toEqual(original.data)
+  expect(
+    (
+      await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+        .analyze()
+    ).violations,
+  ).toEqual([])
+  await page.screenshot({
+    path: testInfo.outputPath('traslado-escritorio.png'),
+    fullPage: true,
+  })
+  await page.setViewportSize({ width: 320, height: 740 })
+  await expect(page.locator('.account-entry')).toBeHidden()
+  expect(
+    await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth <=
+        document.documentElement.clientWidth,
+    ),
+  ).toBe(true)
+  await page.screenshot({
+    path: testInfo.outputPath('traslado-movil.png'),
+    fullPage: true,
+  })
+  await page
+    .getByRole('combobox', {
+      name: 'Qué conservar: Experiencia: Eclipse',
+      exact: true,
+    })
+    .selectOption('incoming')
+  await expect(confirm).toBeEnabled()
+  await confirm.click()
+  await expect(
+    page.getByText('Datos añadidos y sincronizados con tu cuenta.', {
+      exact: true,
+    }),
+  ).toBeVisible()
+  await expect
+    .poll(
+      () => state.get(userId)?.snapshot.library.userAlbums[0]?.personalNotes,
+    )
+    .toBe('Comentario del navegador')
+  expect(state.get(userId)!.snapshot.catalog.albums).toHaveLength(3)
+})
+
 test('incorporar la biblioteca sin cuenta conserva el original y comparte cambios offline', async ({
   page,
   context,
@@ -655,16 +920,18 @@ test('incorporar la biblioteca sin cuenta conserva el original y comparte cambio
   ).toBeVisible()
   await login(page)
   await page
-    .getByText('Traer mi biblioteca sin cuenta', { exact: true })
+    .getByRole('button', {
+      name: 'Revisar colección de este equipo',
+      exact: true,
+    })
     .click()
   await page
-    .getByRole('button', { name: 'Copiar biblioteca a mi cuenta', exact: true })
+    .getByRole('button', { name: 'Añadir a mi cuenta', exact: true })
     .click()
   await expect(
-    page.getByText(
-      'Biblioteca local incorporada. Comprueba el estado de sincronización.',
-      { exact: true },
-    ),
+    page.getByText('Datos añadidos y sincronizados con tu cuenta.', {
+      exact: true,
+    }),
   ).toBeVisible()
   await expect(
     page.getByText('Biblioteca sincronizada.', { exact: true }),

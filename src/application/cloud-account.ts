@@ -4,12 +4,16 @@ import type {
   SupabaseClient,
 } from '@supabase/supabase-js'
 import type { BackupLocalRepository } from '../domain/repositories/local-repository'
-import { isEmptySnapshot } from '../domain/backup'
 import { IndexedDbRepository } from '../infrastructure/repositories/indexeddb-repository'
 import { AuditoriumDatabase } from '../infrastructure/db/database'
 import { SupabaseLibraryRepository } from '../infrastructure/supabase/client'
 import { consumeAuthExchangeError } from '../infrastructure/supabase/auth-browser'
 import { LibrarySync } from './library-sync'
+import {
+  GuestLibraryTransfer,
+  type GuestTransferReview,
+} from './guest-library-transfer'
+import type { ImportChoices } from './library-imports'
 
 export interface AccountState {
   loading: boolean
@@ -29,9 +33,16 @@ export class CloudAccount {
   private libraryListeners = new Set<() => void>()
   private disposeAuth: (() => void) | undefined
   private earlyRecoveryUserId: string | undefined
+  private acceptsRecoveryReturn =
+    typeof window !== 'undefined' &&
+    new URL(window.location.href).searchParams.has('code')
   private readonly authReturnNotice: Promise<string>
   private canSync: () => boolean = () => false
   private active = false
+  private readonly namespace: string
+  private transfer:
+    | { repository: BackupLocalRepository; service: GuestLibraryTransfer }
+    | undefined
   constructor(
     client: SupabaseClient,
     guest: BackupLocalRepository,
@@ -40,6 +51,7 @@ export class CloudAccount {
     initialNotice = '',
   ) {
     this.client = client
+    this.namespace = namespace
     this.guest = guest
     this.createRepository =
       createRepository ??
@@ -59,8 +71,7 @@ export class CloudAccount {
     // A fast PKCE exchange can finish before React mounts its subscription.
     // Retain only the verified user's ID so INITIAL_SESSION keeps that intent.
     const { data } = this.client.auth.onAuthStateChange((event, session) => {
-      if (event === 'PASSWORD_RECOVERY' && session)
-        this.earlyRecoveryUserId = session.user.id
+      this.captureRecoveryReturn(event, session)
     })
     this.disposeAuth = () => data.subscription.unsubscribe()
     this.authReturnNotice = consumeAuthExchangeError(client.auth)
@@ -82,14 +93,30 @@ export class CloudAccount {
     this.state = { ...this.state, ...change }
     this.listeners.forEach((listener) => listener())
   }
+  private captureRecoveryReturn(
+    event: AuthChangeEvent,
+    session: Session | null,
+  ) {
+    // Shared sessions broadcast recovery events. Only the tab exchanging its
+    // own callback should ask for a new password.
+    if (
+      !this.acceptsRecoveryReturn ||
+      new URL(window.location.href).searchParams.has('code')
+    )
+      return
+    if (event === 'PASSWORD_RECOVERY' && session) {
+      this.earlyRecoveryUserId = session.user.id
+      this.acceptsRecoveryReturn = false
+    } else if (event === 'SIGNED_IN') this.acceptsRecoveryReturn = false
+  }
   private accept(event: AuthChangeEvent, session: Session | null) {
     if (!this.active) return
+    this.captureRecoveryReturn(event, session)
     const id = session?.user.id
     const recovering =
-      event === 'PASSWORD_RECOVERY' ||
-      (event === 'INITIAL_SESSION' &&
-        id !== undefined &&
-        id === this.earlyRecoveryUserId)
+      (event === 'PASSWORD_RECOVERY' || event === 'INITIAL_SESSION') &&
+      id !== undefined &&
+      id === this.earlyRecoveryUserId
     if (id !== this.state.user?.id) {
       this.state.engine?.stop()
       if (this.state.repository !== this.guest) this.state.repository.close()
@@ -136,7 +163,10 @@ export class CloudAccount {
     stopPrevious?.()
     void this.authReturnNotice.then(async (notice) => {
       if (!this.active) return
-      if (notice) this.update({ notice })
+      if (notice) {
+        this.acceptsRecoveryReturn = false
+        this.update({ notice })
+      }
       const { data: initial, error } = await this.client.auth.getSession()
       if (!this.active || !this.state.loading) return
       if (error)
@@ -154,7 +184,7 @@ export class CloudAccount {
   }
   startSync(canSync: () => boolean) {
     this.canSync = canSync
-    const tick = () => {
+    const tick = (refresh = false) => {
       if (
         !canSync() ||
         !navigator.onLine ||
@@ -162,8 +192,20 @@ export class CloudAccount {
         this.state.recovery
       )
         return
-      if (this.state.engine?.getSnapshot().phase === 'conflict') return
-      void this.state.engine?.sync()
+      const engine = this.state.engine
+      if (refresh) this.libraryListeners.forEach((listener) => listener())
+      if (engine?.getSnapshot().phase === 'conflict') return
+      void engine?.sync().then(() => {
+        // Another tab may have committed the same checkpoint during startup.
+        // Re-read once after opening/focusing even when this sync wrote nothing.
+        if (
+          refresh &&
+          this.state.engine === engine &&
+          canSync() &&
+          !this.state.recovery
+        )
+          this.libraryListeners.forEach((listener) => listener())
+      })
     }
     const interval = window.setInterval(tick, 30_000)
     let pendingTimer: number | undefined
@@ -176,17 +218,18 @@ export class CloudAccount {
             pendingTimer = window.setTimeout(tick, 1200)
           })
         : () => {}
-    window.addEventListener('online', tick)
-    window.addEventListener('focus', tick)
-    const initial = window.setTimeout(tick, 200)
+    const focus = () => tick(true)
+    window.addEventListener('online', focus)
+    window.addEventListener('focus', focus)
+    const initial = window.setTimeout(focus, 200)
     return () => {
       this.canSync = () => false
       clearInterval(interval)
       clearTimeout(pendingTimer)
       stopChanges()
       clearTimeout(initial)
-      window.removeEventListener('online', tick)
-      window.removeEventListener('focus', tick)
+      window.removeEventListener('online', focus)
+      window.removeEventListener('focus', focus)
     }
   }
   async signIn(email: string, password: string) {
@@ -237,32 +280,62 @@ export class CloudAccount {
     this.earlyRecoveryUserId = undefined
     this.update({ recovery: false })
   }
-  async importGuest() {
-    const engine = this.state.engine,
-      repository = this.state.repository
-    if (
-      !engine ||
-      !(repository instanceof IndexedDbRepository) ||
-      !this.state.user
-    )
-      return
-    await engine.sync()
-    const frame = await repository.readSyncFrame()
-    if (
-      !isEmptySnapshot(frame.snapshot) ||
-      frame.checkpoint.revision !== 0 ||
-      frame.checkpoint.pending
-    )
+  getGuestTransfer() {
+    const { repository, engine, user, recovery } = this.state
+    if (!user || !engine || recovery)
       throw new Error(
-        'La cuenta ya contiene una biblioteca. Conserva o exporta ambas; no se reemplazan automáticamente.',
+        'Inicia sesión para incorporar la colección de este equipo.',
       )
-    const local = await this.guest.readSnapshot()
-    if (isEmptySnapshot(local))
-      throw new Error('La biblioteca sin cuenta está vacía.')
-    await repository.applySyncFrame(frame, local, frame.checkpoint)
+    if (this.transfer?.repository === repository) return this.transfer.service
+    const service = new GuestLibraryTransfer(
+      this.guest,
+      repository,
+      `${this.namespace}:${user.id}`,
+      () => {
+        if (
+          this.state.user?.id !== user.id ||
+          this.state.repository !== repository ||
+          this.state.recovery
+        )
+          throw new Error(
+            'La sesión cambió. Abre tu cuenta y revisa de nuevo la colección local.',
+          )
+      },
+    )
+    this.transfer = { repository, service }
+    return service
+  }
+  async prepareGuestTransfer() {
+    const service = this.getGuestTransfer(),
+      engine = this.state.engine!
+    await engine.sync()
+    if (this.getGuestTransfer() !== service)
+      throw new Error('La sesión cambió. Vuelve a revisar la colección.')
+    if (engine.getSnapshot().phase !== 'synced')
+      throw new Error(
+        'Primero necesitamos sincronizar tu cuenta para comparar las colecciones. Revisa la conexión o resuelve la diferencia pendiente y vuelve a intentar.',
+      )
+    return { service, review: await service.prepare() }
+  }
+  async confirmGuestTransfer(
+    service: GuestLibraryTransfer,
+    review: GuestTransferReview,
+    choices: ImportChoices,
+  ) {
+    if (this.getGuestTransfer() !== service)
+      throw new Error('La sesión cambió. Vuelve a revisar la colección.')
+    const engine = this.state.engine!
+    await service.confirm(review, choices)
     this.libraryListeners.forEach((listener) => listener())
     await engine.sync()
+    return (
+      this.state.engine === engine && engine.getSnapshot().phase === 'synced'
+    )
   }
+  subscribeGuest = (listener: () => void) =>
+    this.guest instanceof IndexedDbRepository
+      ? this.guest.subscribeChanges(listener)
+      : () => {}
   async recoveryCopies() {
     const repository = this.state.repository
     if (!(repository instanceof IndexedDbRepository) || !this.state.user) return

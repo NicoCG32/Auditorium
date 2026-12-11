@@ -1,5 +1,12 @@
 # Changelog
 
+## Web y Windows — 1.2.0-beta.2 de escritorio — 2026-12-09
+
+- Acceso a Cuenta visible desde la navegación y aviso opcional al abrir la colección sin sesión. Se puede continuar sin cuenta.
+- Sesión web persistente al reabrir el navegador, compartida entre pestañas, con migración de sesiones anteriores y cierre coordinado. La recuperación de contraseña se presenta sólo en la pestaña que abre el enlace.
+- Incorporación directa de la colección local a una cuenta, aunque ya contenga álbumes: revisión de diferencias, elección de notas y valoraciones, detección de duplicados y conservación del original. Repetición sin duplicar, rechazo de revisiones desactualizadas y estado de sincronización explícito.
+- Actualización de la biblioteca al volver a una pestaña que comparte la cuenta. Audio y portadas descargadas conservan su almacenamiento local y sus respaldos; no hay cambios de DB14/JSON9/ZIP3 ni de esquema remoto.
+
 ## Windows — 1.2.0-beta.1 — 2026-12-07
 
 - Instalador Windows x64 por usuario con WebView2, perfil separado del programa y avisos de licencia incluidos. Primera entrega beta sin certificado Authenticode.

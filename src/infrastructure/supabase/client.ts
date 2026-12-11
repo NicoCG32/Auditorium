@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
-import { cloudAuthStorage } from './auth-browser'
+import { cloudAuthStorage, migrateBrowserSession } from './auth-browser'
 import {
   BACKUP_SCHEMA_VERSION,
   MAX_BACKUP_BYTES,
@@ -55,22 +55,15 @@ export function createCloudClient(
   options: { desktop?: boolean } = {},
 ) {
   const project = new URL(config.url).hostname
-  const tabKey = `auditorium-auth-tab:${project}`
-  const tabId = options.desktop
-    ? 'windows'
-    : (sessionStorage.getItem(tabKey) ?? crypto.randomUUID())
-  if (!options.desktop) sessionStorage.setItem(tabKey, tabId)
+  const tabId = options.desktop ? 'windows' : 'browser'
+  if (!options.desktop) migrateBrowserSession(project)
   return createClient(config.url, config.publishableKey, {
     auth: {
       flowType: 'pkce',
       persistSession: true,
       autoRefreshToken: true,
       detectSessionInUrl: !options.desktop,
-      storage: cloudAuthStorage(
-        project,
-        tabId,
-        options.desktop ? localStorage : sessionStorage,
-      ),
+      storage: cloudAuthStorage(project, tabId, localStorage),
       storageKey: `auditorium-auth:${project}:${tabId}`,
     },
   })

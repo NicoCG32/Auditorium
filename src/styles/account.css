@@ -1,0 +1,109 @@
+.account-continuity {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem 2rem;
+  padding: 1.25rem;
+  margin-bottom: 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--surface);
+}
+.account-continuity > div:first-child {
+  flex: 1 1 22rem;
+  min-width: 0;
+}
+.account-continuity h2,
+.account-transfer h3 {
+  font-size: 1.1rem;
+  font-weight: 650;
+}
+.account-continuity p {
+  margin-top: 0.5rem;
+}
+.account-actions {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 1rem;
+}
+.account-entry {
+  text-align: left;
+  padding: 0.75rem 0;
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+.account-entry strong {
+  display: block;
+  color: var(--foreground);
+  font-size: 0.85rem;
+}
+.account-entry span {
+  display: block;
+  margin-top: 0.25rem;
+}
+.account-entry:hover strong {
+  text-decoration: underline;
+}
+.account-transfer {
+  padding: 1.25rem 0;
+  margin: 1.25rem 0;
+  border-block: 1px solid var(--border);
+}
+.account-transfer p {
+  margin-block: 0.75rem;
+  line-height: 1.6;
+}
+.account-transfer h3 {
+  scroll-margin-top: 1rem;
+}
+.account-differences {
+  list-style: none;
+  padding: 0;
+  margin-block: 1.25rem;
+}
+.account-differences > li {
+  padding: 1rem;
+  margin-bottom: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  min-width: 0;
+}
+.account-differences h4 {
+  font-weight: 650;
+  margin-bottom: 0.75rem;
+}
+.account-differences label {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+.account-comparison {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+.account-comparison > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.account-comparison dl > div {
+  margin-block: 0.5rem;
+}
+.account-comparison dt {
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.account-comparison dd {
+  white-space: pre-wrap;
+}
+@media (max-width: 600px) {
+  .account-comparison {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .account-actions > button {
+    max-width: 100%;
+    white-space: normal;
+  }
+}

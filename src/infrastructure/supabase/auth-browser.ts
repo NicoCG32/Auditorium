@@ -4,6 +4,24 @@ type AuthStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 
 const authErrors = ['error', 'error_code', 'error_description']
 
+export function migrateBrowserSession(
+  project: string,
+  session: AuthStorage = sessionStorage,
+  shared: AuthStorage = localStorage,
+) {
+  const key = `auditorium-auth:${project}:browser`
+  const marker = `auditorium-auth-shared:${project}`
+  const tab = session.getItem(`auditorium-auth-tab:${project}`)
+  const previous = tab ? `auditorium-auth:${project}:${tab}` : undefined
+  if (!shared.getItem(marker)) {
+    const value = previous ? session.getItem(previous) : null
+    if (value && !shared.getItem(key)) shared.setItem(key, value)
+    shared.setItem(marker, '1')
+  }
+  // A later tab must not revive its old session after an explicit sign-out.
+  if (previous) session.removeItem(previous)
+}
+
 function rejectAuthReturn(browser: Window, notify = false) {
   const url = new URL(browser.location.href)
   for (const key of [...authErrors, 'code', 'sb_flow_id'])
@@ -26,7 +44,7 @@ export function cloudAuthStorage(
   const name = (key: string) => {
     const suffix = key.slice(prefix.length)
     // Keep the legacy verifier address while preserving the SDK's separate
-    // flow slots and index. Tokens always keep their tab-specific key.
+    // flow slots and index. Tokens keep the browser or desktop session key.
     return `auditorium-pkce:${project}${suffix === '-code-verifier' ? '' : suffix}`
   }
   const target = (key: string) => (sharedVerifier(key) ? shared : session)

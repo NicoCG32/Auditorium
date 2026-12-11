@@ -24,7 +24,7 @@ Auditorium es una fonoteca digital para organizar álbumes, ediciones, escuchas,
 
 Funciona como web/PWA y guarda la biblioteca en el navegador, sin exigir una cuenta. Ofrece respaldos JSON y ZIP con audio propio, además de sincronización opcional de metadatos entre dispositivos. La web reúne la colección física y digital con presentación personalizable, discografías y ediciones opcionales; el ZIP descargable sigue en 1.1.0. Los detalles están en el [changelog](CHANGELOG.md).
 
-La [beta de Windows](docs/WINDOWS.md) añade instalador por usuario, audio vinculado a sus carpetas, respaldos completos en disco y actualizaciones que conservan la biblioteca y el diseño. [Descargar el instalador](https://github.com/NicoCG32/Auditorium/releases/tag/desktop-v1.2.0-beta.1).
+La [beta de Windows](docs/WINDOWS.md) añade instalador por usuario, audio vinculado a sus carpetas, respaldos completos en disco y actualizaciones que conservan la biblioteca y el diseño. [Descargar el instalador](https://github.com/NicoCG32/Auditorium/releases/tag/desktop-v1.2.0-beta.2).
 
 ## Por qué quise construirlo
 
@@ -75,14 +75,16 @@ Este es un esquema **conceptual**; [el modelo formal](docs/tecnica/02-dominio.md
 
 **Conservación de datos.** Exportar un JSON de metadatos, o un ZIP completo que incluya archivos de audio propios. Existe cuenta **opcional** para sincronizar metadatos con Supabase; **los bytes de audio no se suben a Supabase**.
 
+**Continuar con tu cuenta.** La sesión se mantiene al volver. Puedes incorporar directamente lo guardado sin cuenta, revisar las diferencias y conservar ambas colecciones, aunque la cuenta ya tenga álbumes. [Acceso y traslado](docs/SINCRONIZACION_SUPABASE.md).
+
 **Recomendaciones opcionales.** Pedir a Gemini o Groq una selección para reescuchar o reevaluar, usando una clave que introduces para esa sesión. La IA no escribe tus notas.
 
 ## Estado del proyecto
 
 - **Disponible en 1.1.0:** web/PWA, catálogo, experiencia personal, colección, reproducción, audio local, respaldos y cuenta opcional.
 - **Validación pendiente:** pruebas físicas móviles y con almacenamiento limitado. Hay pruebas automáticas con colecciones grandes y presupuestos de código, tarjetas y portadas. [Rendimiento](docs/RENDIMIENTO.md) · [Cobertura de validación](docs/VALIDACION_RECORRIDO.md).
-- **Web actualizada el 5 de diciembre:** pantallas bajo demanda con estados de espera, colección por páginas y portadas con memoria acotada, además de Ajustes coherentes, wallpapers, paletas y diseños portables; DB14/JSON9/ZIP3. [Cambios de la web](CHANGELOG.md).
-- **Líneas de evolución:** empaquetado nativo de escritorio y Android.
+- **Web actualizada el 9 de diciembre:** sesión persistente y traslado directo de la colección local a una cuenta con datos. Mantiene pantallas bajo demanda, colección por páginas, portadas con memoria acotada, wallpapers y diseños portables; DB14/JSON9/ZIP3. [Cambios de la web](CHANGELOG.md).
+- **Escritorio:** beta de Windows disponible; Android requiere una entrega propia.
 
 ## Dónde viven tus datos
 
