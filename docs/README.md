@@ -20,6 +20,7 @@
 - [**Uso y límites**](general/02-uso-y-limites.md): registrar álbumes, valoraciones, ejemplares, reproducción y respaldos.
 - [**Portadas**](PORTADAS.md): búsqueda automática, copias sin conexión y respaldo completo.
 - [**Windows**](WINDOWS.md): instalación, archivos vinculados, respaldos, actualización y alcance posterior de Android.
+- [**Android**](ANDROID.md): alcance de la primera beta, audio nativo, archivos elegidos, controles del sistema y pruebas en POCO X6; aún sin APK.
 - [**Identidad y accesibilidad**](general/03-diseno-e-identidad.md): vinilo, estética gótica, temas y decisiones de interfaz.
 
 ### 02 · Técnica — entender el sistema
