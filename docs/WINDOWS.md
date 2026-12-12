@@ -75,6 +75,6 @@ Usa el secreto `WINDOWS_UPDATER_PRIVATE_KEY` y las mismas variables públicas de
 
 ## Siguiente entrega: Android
 
-Android requiere una entrega propia. Su alcance deberá incluir selección de documentos y carpetas con permisos revocables, persistencia de los vínculos, destino de los respaldos, recuperación tras actualización y espacio insuficiente. Para audio deberá resolver reproducción en segundo plano y con pantalla bloqueada, controles de notificación y auriculares, interrupciones, cambio de salida y consumo de batería.
+El [alcance de Android](ANDROID.md) define la primera beta y sus hitos, con POCO X6 como teléfono de referencia: audio propio en un servicio nativo, archivos y carpetas elegidos mediante el selector del sistema, controles de notificación y pantalla bloqueada, respaldos y actualización conservando datos. Android todavía no tiene un APK publicado.
 
 La interfaz y los contratos de biblioteca pueden compartirse. Esos comportamientos del sistema deberán probarse en dispositivos físicos antes de acreditarlos; esta beta de Windows no los da por implementados.

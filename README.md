@@ -84,7 +84,7 @@ Este es un esquema **conceptual**; [el modelo formal](docs/tecnica/02-dominio.md
 - **Disponible en 1.1.0:** web/PWA, catálogo, experiencia personal, colección, reproducción, audio local, respaldos y cuenta opcional.
 - **Validación pendiente:** pruebas físicas móviles y con almacenamiento limitado. Hay pruebas automáticas con colecciones grandes y presupuestos de código, tarjetas y portadas. [Rendimiento](docs/RENDIMIENTO.md) · [Cobertura de validación](docs/VALIDACION_RECORRIDO.md).
 - **Web actualizada el 9 de diciembre:** sesión persistente y traslado directo de la colección local a una cuenta con datos. Mantiene pantallas bajo demanda, colección por páginas, portadas con memoria acotada, wallpapers y diseños portables; DB14/JSON9/ZIP3. [Cambios de la web](CHANGELOG.md).
-- **Escritorio:** beta de Windows disponible; Android requiere una entrega propia.
+- **Escritorio:** beta de Windows disponible. [Android tiene su primera entrega definida](docs/ANDROID.md), con audio nativo, archivos elegidos y controles del sistema; todavía sin APK publicado.
 
 ## Dónde viven tus datos
 
